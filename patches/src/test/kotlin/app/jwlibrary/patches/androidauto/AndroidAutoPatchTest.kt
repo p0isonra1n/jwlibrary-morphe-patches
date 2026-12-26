@@ -41,6 +41,10 @@ class AndroidAutoPatchTest {
         assertEquals("org.jw.jwlibrary.mobile", brandingPatch.compatibility?.firstOrNull()?.packageName)
         assertTrue("appName" in brandingPatch.options)
         assertTrue("changeIcon" in brandingPatch.options)
+
+        val highlightsPatch = patches.firstOrNull { it.name == "Extra highlight colors" }
+        assertNotNull(highlightsPatch, "Expected 'Extra highlight colors' patch in bundle")
+        assertEquals("org.jw.jwlibrary.mobile", highlightsPatch.compatibility?.firstOrNull()?.packageName)
     }
 
     @Test

@@ -30,6 +30,12 @@ Updates JW Library's display name and adaptive launcher icon so the patched app 
   - `appName` (default: `"JW Library Morphe"`) — Custom display name (leave blank to keep the original name).
   - `changeIcon` (default: `true`) — Add the Morphe badge to the adaptive launcher icon.
 
+### 4. Extra highlight colors
+Adds 6 additional highlight colors (**Red**, **Teal**, **Cyan**, **Lime**, **Indigo**, and **Brown**) to JW Library's text highlight picker for **12 total colors**:
+- **2-Row Color Picker**: Displays the 6 new color swatches directly underneath the 6 built-in colors whenever the highlight palette is open (works on both phones and tablets, in light and dark modes).
+- **Primary & Study Panes**: Renders custom highlights in both the main reading pane and the Study Pane, including blended overlaps with search results and text selections.
+- **100% Backup-Safe**: Stores a closest built-in color index (`1–6`) in JW Library's SQLite database and persists the extended color mapping by `UserMarkGuid`, so `.jwlibrary` backups remain fully compatible with unpatched devices.
+
 ## Building Locally
 
 ```bash
