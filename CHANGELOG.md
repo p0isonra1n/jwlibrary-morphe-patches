@@ -1,3 +1,9 @@
+## [1.6.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* start Treasures 6 minutes after meeting start (5 min opening song & prayer + 1 min comments) ([313d4b6](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/313d4b6a8ae4c6e7cd042fc8ffebec62375dd246))
+
 ## [1.6.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.4...v1.6.0) (2026-12-26)
 
 ### ✨ New Features
