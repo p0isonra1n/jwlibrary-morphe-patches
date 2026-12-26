@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T09:10:38",
-  "description": "## [1.5.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-26)\n\n### ✨ New Features\n\n* add Cloud sync (Google Drive) patch with 3-way merge ([be1688b](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/be1688bb2b00a993b3a1717f4e35c52aa95c85cb))",
-  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "created_at": "2026-12-26T09:19:22",
+  "description": "## [1.5.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.0...v1.5.1) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* use explicit DeviceDefault dialog theme in CloudSyncActivity ([dab6ed9](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/dab6ed9431908b3d48d76e56e154b84a9998a028))",
+  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.5.1/patches-1.5.1.mpp",
   "signature_download_url": "",
-  "version": "1.5.0"
+  "version": "1.5.1"
 }
