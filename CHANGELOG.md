@@ -1,3 +1,9 @@
+## [1.5.3](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.2...v1.5.3) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* trigger live UserdataManager reload after Cloud Sync so notes and tags appear immediately ([5736bc3](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/5736bc368cb25320908c1981312f9a3a90fe642e))
+
 ## [1.5.2](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.1...v1.5.2) (2026-12-26)
 
 ### 🐛 Bug Fixes
