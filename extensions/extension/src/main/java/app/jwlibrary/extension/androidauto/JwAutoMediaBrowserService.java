@@ -48,12 +48,17 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
     private static final String TAB_MUSIC = "tab_music";
     private static final String TAB_RECENT = "tab_recent";
     private static final String FOLDER_ALL_AUDIO = "folder_all_audio";
+    private static final String FOLDER_DOWNLOADED_COLLECTIONS = "folder_downloaded_collections";
+    private static final String FOLDER_LATEST_ONLINE = "folder_latest_online";
 
     private static final String PREFIX_PLAYLIST = "playlist:";
     private static final String PREFIX_PLAY_PLAYLIST = "play_playlist:";
     private static final String PREFIX_SHUFFLE_PLAYLIST = "shuffle_playlist:";
     private static final String PREFIX_COLLECTION = "collection:";
     private static final String PREFIX_SHUFFLE_COLLECTION = "shuffle_collection:";
+    private static final String PREFIX_ONLINE_CATEGORY = "online_cat:";
+    private static final String PREFIX_PLAY_ONLINE_CATEGORY = "play_online_cat:";
+    private static final String PREFIX_SHUFFLE_ONLINE_CATEGORY = "shuffle_online_cat:";
     private static final String ACTION_SHUFFLE_MUSIC = "action_shuffle_music";
     private static final String ACTION_SHUFFLE_ALL = "action_shuffle_all";
     private static final String ACTION_PLAY_ALL = "action_play_all";
@@ -139,12 +144,12 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
                 localPlayer.play();
                 return;
             }
-            // Cold-start Play: resume last played track or first available audio
+            // Cold-start Play: resume last played track (local or streamed), or play available audio
             ioExecutor.execute(() -> {
                 String lastId = JwAutoRepository.getLastPlayedMediaId(JwAutoMediaBrowserService.this);
                 long lastPos = JwAutoRepository.getLastPlayedPositionMs(JwAutoMediaBrowserService.this);
                 JwAutoTrack lastTrack = JwAutoRepository.findTrackByMediaId(JwAutoMediaBrowserService.this, lastId);
-                if (lastTrack != null && lastTrack.fileExists()) {
+                if (lastTrack != null && lastTrack.isPlayable()) {
                     List<JwAutoTrack> queue = resolveContextQueueForTrack(lastTrack);
                     int idx = indexOfTrack(queue, lastTrack.mediaId);
                     localPlayer.playQueue(queue, Math.max(0, idx), lastTrack.album, lastPos);
@@ -153,8 +158,13 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
                 List<JwAutoTrack> all = JwAutoRepository.loadAllDownloadedAudio(JwAutoMediaBrowserService.this);
                 if (!all.isEmpty()) {
                     localPlayer.playQueue(all, 0, "JW Library", 0L);
+                    return;
+                }
+                List<JwAutoTrack> online = JwAutoOnlineCatalog.searchOnlineTracks(JwAutoMediaBrowserService.this, "");
+                if (!online.isEmpty()) {
+                    localPlayer.playQueue(online, 0, "JW Library", 0L);
                 } else {
-                    publishError("No downloaded audio found in JW Library");
+                    publishError("No audio found in JW Library");
                 }
             });
         }
@@ -406,17 +416,82 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
         }
 
         if (TAB_LIBRARY.equals(parentId)) {
-            List<JwAutoRepository.AudioCollection> collections = JwAutoRepository.loadAudioCollections(this);
-            if (collections.isEmpty()) {
+            List<MediaBrowser.MediaItem> items = new ArrayList<>();
+            List<JwAutoRepository.AudioCollection> downloaded = JwAutoRepository.loadAudioCollections(this);
+            JwAutoOnlineCatalog.OnlineCategory audioRoot =
+                    JwAutoOnlineCatalog.fetchCategory(this, JwAutoOnlineCatalog.ROOT_AUDIO_KEY);
+
+            if (audioRoot != null && (!audioRoot.subcategories.isEmpty() || !audioRoot.tracks.isEmpty())) {
+                if (!downloaded.isEmpty()) {
+                    String countText = downloaded.size() == 1 ? "1 downloaded collection" : (downloaded.size() + " downloaded collections");
+                    items.add(createBrowsableItem(FOLDER_DOWNLOADED_COLLECTIONS, "Downloaded", countText));
+                }
+                for (JwAutoOnlineCatalog.OnlineCategory sub : audioRoot.subcategories) {
+                    items.add(createBrowsableItem(PREFIX_ONLINE_CATEGORY + sub.key, sub.name, describeOnlineCategory(sub)));
+                }
+                for (JwAutoTrack track : audioRoot.tracks) {
+                    items.add(createPlayableItem(track));
+                }
+                return items;
+            }
+
+            // Offline fallback: show locally downloaded audio collections directly
+            if (downloaded.isEmpty()) {
                 return Collections.singletonList(createInfoItem(
-                        "No downloaded audio",
-                        "Download audio in JW Library on your phone"
+                        "No audio available",
+                        "Connect to the internet to stream or download audio in JW Library"
                 ));
             }
+            for (JwAutoRepository.AudioCollection c : downloaded) {
+                String countText = c.tracks.size() == 1 ? "1 track" : (c.tracks.size() + " tracks");
+                items.add(createBrowsableItem(PREFIX_COLLECTION + c.id, c.title, countText));
+            }
+            return items;
+        }
+
+        if (FOLDER_DOWNLOADED_COLLECTIONS.equals(parentId)) {
+            List<JwAutoRepository.AudioCollection> collections = JwAutoRepository.loadAudioCollections(this);
             List<MediaBrowser.MediaItem> items = new ArrayList<>(collections.size());
             for (JwAutoRepository.AudioCollection c : collections) {
                 String countText = c.tracks.size() == 1 ? "1 track" : (c.tracks.size() + " tracks");
                 items.add(createBrowsableItem(PREFIX_COLLECTION + c.id, c.title, countText));
+            }
+            return items;
+        }
+
+        if (parentId.startsWith(PREFIX_ONLINE_CATEGORY)) {
+            String catKey = parentId.substring(PREFIX_ONLINE_CATEGORY.length());
+            JwAutoOnlineCatalog.OnlineCategory cat = JwAutoOnlineCatalog.fetchCategory(this, catKey);
+            if (cat == null) {
+                return Collections.singletonList(createInfoItem(
+                        "Unable to load category",
+                        "Check your internet connection and try again"
+                ));
+            }
+            List<MediaBrowser.MediaItem> items = new ArrayList<>();
+            if (cat.tracks.size() > 1) {
+                items.add(createPlayableActionItem(
+                        PREFIX_PLAY_ONLINE_CATEGORY + cat.key,
+                        "Play All",
+                        cat.tracks.size() + " tracks"
+                ));
+                items.add(createPlayableActionItem(
+                        PREFIX_SHUFFLE_ONLINE_CATEGORY + cat.key,
+                        "Shuffle " + cat.name,
+                        cat.tracks.size() + " tracks"
+                ));
+            }
+            for (JwAutoOnlineCatalog.OnlineCategory sub : cat.subcategories) {
+                items.add(createBrowsableItem(PREFIX_ONLINE_CATEGORY + sub.key, sub.name, describeOnlineCategory(sub)));
+            }
+            for (JwAutoTrack track : cat.tracks) {
+                items.add(createPlayableItem(track));
+            }
+            if (items.isEmpty()) {
+                return Collections.singletonList(createInfoItem(
+                        "No playable audio in " + cat.name,
+                        "Try another category"
+                ));
             }
             return items;
         }
@@ -444,55 +519,67 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
         }
 
         if (TAB_MUSIC.equals(parentId)) {
+            List<MediaBrowser.MediaItem> items = new ArrayList<>();
+            List<JwAutoOnlineCatalog.OnlineCategory> onlineMusic = JwAutoOnlineCatalog.fetchMusicCategories(this);
             List<JwAutoRepository.AudioCollection> collections = JwAutoRepository.loadAudioCollections(this);
-            List<JwAutoRepository.AudioCollection> musicCollections = new ArrayList<>();
-            int totalMusicTracks = 0;
+            List<JwAutoRepository.AudioCollection> downloadedMusic = new ArrayList<>();
+            int totalDownloadedMusic = 0;
             for (JwAutoRepository.AudioCollection c : collections) {
                 if (c.isMusic) {
-                    musicCollections.add(c);
-                    totalMusicTracks += c.tracks.size();
+                    downloadedMusic.add(c);
+                    totalDownloadedMusic += c.tracks.size();
                 }
             }
-            if (musicCollections.isEmpty()) {
+
+            if (!onlineMusic.isEmpty()) {
+                for (JwAutoOnlineCatalog.OnlineCategory cat : onlineMusic) {
+                    items.add(createBrowsableItem(PREFIX_ONLINE_CATEGORY + cat.key, cat.name, describeOnlineCategory(cat)));
+                }
+            }
+            if (totalDownloadedMusic > 1) {
+                items.add(createPlayableActionItem(ACTION_SHUFFLE_MUSIC, "Shuffle Downloaded Music", totalDownloadedMusic + " songs"));
+            }
+            for (JwAutoRepository.AudioCollection c : downloadedMusic) {
+                String countText = c.tracks.size() == 1 ? "1 downloaded song" : (c.tracks.size() + " downloaded songs");
+                items.add(createBrowsableItem(PREFIX_COLLECTION + c.id, c.title + " (Downloaded)", countText));
+            }
+            if (items.isEmpty()) {
                 return Collections.singletonList(createInfoItem(
-                        "No downloaded music",
-                        "Download songs or melodies in JW Library"
+                        "No music available",
+                        "Connect to the internet to stream or download music in JW Library"
                 ));
-            }
-            List<MediaBrowser.MediaItem> items = new ArrayList<>();
-            if (totalMusicTracks > 1) {
-                items.add(createPlayableActionItem(ACTION_SHUFFLE_MUSIC, "Shuffle All Music", totalMusicTracks + " songs"));
-            }
-            if (musicCollections.size() == 1) {
-                for (JwAutoTrack track : musicCollections.get(0).tracks) {
-                    items.add(createPlayableItem(track));
-                }
-            } else {
-                for (JwAutoRepository.AudioCollection c : musicCollections) {
-                    String countText = c.tracks.size() == 1 ? "1 song" : (c.tracks.size() + " songs");
-                    items.add(createBrowsableItem(PREFIX_COLLECTION + c.id, c.title, countText));
-                }
             }
             return items;
         }
 
         if (TAB_RECENT.equals(parentId)) {
             List<MediaBrowser.MediaItem> items = new ArrayList<>();
+            items.add(createBrowsableItem(FOLDER_LATEST_ONLINE, "Latest Audio", "Stream newest releases"));
             List<JwAutoTrack> all = JwAutoRepository.loadAllDownloadedAudio(this);
             if (!all.isEmpty()) {
-                items.add(createPlayableActionItem(ACTION_SHUFFLE_ALL, "Shuffle All Audio", all.size() + " downloaded tracks"));
-                items.add(createPlayableActionItem(ACTION_PLAY_ALL, "Play All Audio", all.size() + " downloaded tracks"));
+                items.add(createPlayableActionItem(ACTION_SHUFFLE_ALL, "Shuffle Downloaded Audio", all.size() + " tracks"));
+                items.add(createPlayableActionItem(ACTION_PLAY_ALL, "Play Downloaded Audio", all.size() + " tracks"));
                 items.add(createBrowsableItem(FOLDER_ALL_AUDIO, "All Downloaded Audio", all.size() + " tracks"));
             }
             List<JwAutoTrack> recents = JwAutoRepository.loadRecentTracks(this);
             for (JwAutoTrack track : recents) {
                 items.add(createPlayableItem(track));
             }
-            if (items.isEmpty()) {
-                items.add(createInfoItem(
-                        "No downloaded audio",
-                        "Download audio in JW Library on your phone"
+            return items;
+        }
+
+        if (FOLDER_LATEST_ONLINE.equals(parentId)) {
+            JwAutoOnlineCatalog.OnlineCategory latest =
+                    JwAutoOnlineCatalog.fetchCategory(this, JwAutoOnlineCatalog.LATEST_KEY);
+            if (latest == null || latest.tracks.isEmpty()) {
+                return Collections.singletonList(createInfoItem(
+                        "No latest audio available",
+                        "Check your internet connection"
                 ));
+            }
+            List<MediaBrowser.MediaItem> items = new ArrayList<>(latest.tracks.size());
+            for (JwAutoTrack track : latest.tracks) {
+                items.add(createPlayableItem(track));
             }
             return items;
         }
@@ -509,11 +596,46 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
         return Collections.emptyList();
     }
 
+    private static String describeOnlineCategory(JwAutoOnlineCatalog.OnlineCategory cat) {
+        if (cat == null) return "Stream";
+        if (!cat.tracks.isEmpty()) {
+            return cat.tracks.size() == 1 ? "1 track" : (cat.tracks.size() + " tracks");
+        }
+        if (!cat.subcategories.isEmpty()) {
+            return cat.subcategories.size() == 1 ? "1 section" : (cat.subcategories.size() + " sections");
+        }
+        return "Stream";
+    }
+
     // -------------------------------------------------------------------------
     // Play-from-Media-ID Routing
     // -------------------------------------------------------------------------
 
     private void handlePlayFromMediaId(String mediaId) {
+        if (mediaId.startsWith(PREFIX_PLAY_ONLINE_CATEGORY)) {
+            String catKey = mediaId.substring(PREFIX_PLAY_ONLINE_CATEGORY.length());
+            JwAutoOnlineCatalog.OnlineCategory cat = JwAutoOnlineCatalog.fetchCategory(this, catKey);
+            if (cat != null && !cat.tracks.isEmpty()) {
+                localPlayer.playQueue(cat.tracks, 0, cat.name, -1L);
+            } else {
+                publishError("No playable tracks in category");
+            }
+            return;
+        }
+
+        if (mediaId.startsWith(PREFIX_SHUFFLE_ONLINE_CATEGORY)) {
+            String catKey = mediaId.substring(PREFIX_SHUFFLE_ONLINE_CATEGORY.length());
+            JwAutoOnlineCatalog.OnlineCategory cat = JwAutoOnlineCatalog.fetchCategory(this, catKey);
+            if (cat != null && !cat.tracks.isEmpty()) {
+                List<JwAutoTrack> shuffled = new ArrayList<>(cat.tracks);
+                Collections.shuffle(shuffled);
+                localPlayer.playQueue(shuffled, 0, cat.name, -1L);
+            } else {
+                publishError("No playable tracks in category");
+            }
+            return;
+        }
+
         if (mediaId.startsWith(PREFIX_PLAY_PLAYLIST)) {
             long tagId = parseLongSafe(mediaId.substring(PREFIX_PLAY_PLAYLIST.length()), -1L);
             List<JwAutoTrack> tracks = JwAutoRepository.loadPlaylistTracks(this, tagId);
@@ -593,6 +715,10 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
     }
 
     private List<JwAutoTrack> resolveContextQueueForTrack(JwAutoTrack target) {
+        List<JwAutoTrack> onlineQueue = JwAutoOnlineCatalog.findCachedQueueForTrack(target.mediaId);
+        if (onlineQueue != null && !onlineQueue.isEmpty()) {
+            return onlineQueue;
+        }
         if (target.mediaId.startsWith("playlist_item:")) {
             String[] parts = target.mediaId.split(":");
             if (parts.length >= 2) {

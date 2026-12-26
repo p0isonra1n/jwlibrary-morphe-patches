@@ -10,7 +10,13 @@ import android.media.MediaMetadataRetriever;
 import android.util.Log;
 import android.util.LruCache;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -304,9 +310,9 @@ public final class JwAutoRepository {
                 }
 
                 // 2) Try matching Location against media_collections.db (Audio first, then Video)
+                int issueTag = getIntOrZero(c, issueIdx);
+                int mepsLang = getIntOrZero(c, langIdx);
                 if (resolvedFilePath == null && mediaDb != null) {
-                    int issueTag = getIntOrZero(c, issueIdx);
-                    int mepsLang = getIntOrZero(c, langIdx);
                     MediaLookupResult lookup = lookupMediaFile(mediaDb, keySymbol, docId, trackNum, issueTag, mepsLang, bookNum);
                     if (lookup != null) {
                         resolvedFilePath = lookup.filePath;
@@ -318,11 +324,35 @@ public final class JwAutoRepository {
                     }
                 }
 
+                // 3) Fallback to online streaming via GETPUBMEDIALINKS when not downloaded locally
+                if (resolvedFilePath == null && keySymbol != null && !keySymbol.trim().isEmpty()) {
+                    JwAutoTrack online = JwAutoOnlineCatalog.resolveStreamingPlaylistItem(
+                            context, keySymbol, docId, trackNum, issueTag, mepsLang, bookNum
+                    );
+                    if (online != null && online.isPlayable()) {
+                        resolvedFilePath = online.filePath;
+                        isVideoAudio = online.isVideoAudio;
+                        if (resolvedTitle == null || resolvedTitle.trim().isEmpty()) {
+                            resolvedTitle = online.title;
+                        }
+                        if (durationMs <= 0L) {
+                            durationMs = online.durationMs;
+                        }
+                        if (thumbPath == null) {
+                            thumbPath = online.thumbnailPath;
+                        }
+                    }
+                }
+
                 if (durationMs <= 0L) {
                     durationMs = ticksToMs(getLongOrZero(c, baseDurIdx));
                 }
 
-                if (resolvedFilePath != null && new File(resolvedFilePath).isFile()) {
+                boolean playable = resolvedFilePath != null
+                        && (resolvedFilePath.startsWith("http://")
+                        || resolvedFilePath.startsWith("https://")
+                        || new File(resolvedFilePath).isFile());
+                if (playable) {
                     if (isVideoAudio && !isIncludeVideoAudioInPlaylists()) {
                         continue;
                     }
@@ -496,6 +526,10 @@ public final class JwAutoRepository {
         if (mediaId == null || mediaId.isEmpty()) {
             return null;
         }
+        JwAutoTrack online = JwAutoOnlineCatalog.findCachedTrackByMediaId(mediaId);
+        if (online != null) {
+            return online;
+        }
         if (mediaId.startsWith("playlist_item:")) {
             String[] parts = mediaId.split(":");
             if (parts.length >= 3) {
@@ -515,7 +549,7 @@ public final class JwAutoRepository {
                 return t;
             }
         }
-        return null;
+        return loadPersistedStreamTrack(context, mediaId);
     }
 
     // -------------------------------------------------------------------------
@@ -524,7 +558,11 @@ public final class JwAutoRepository {
 
     public static List<JwAutoTrack> searchTracks(Context context, String query) {
         if (query == null || query.trim().isEmpty()) {
-            return loadAllDownloadedAudio(context);
+            List<JwAutoTrack> local = loadAllDownloadedAudio(context);
+            if (!local.isEmpty()) {
+                return local;
+            }
+            return JwAutoOnlineCatalog.searchOnlineTracks(context, "");
         }
         String q = query.trim().toLowerCase(Locale.ROOT);
         List<JwAutoTrack> matches = new ArrayList<>();
@@ -553,7 +591,7 @@ public final class JwAutoRepository {
             }
         }
 
-        // 3) Matching track titles / albums / subtitles
+        // 3) Matching downloaded track titles / albums / subtitles
         for (JwAutoTrack t : loadAllDownloadedAudio(context)) {
             if (t.title.toLowerCase(Locale.ROOT).contains(q)
                     || t.album.toLowerCase(Locale.ROOT).contains(q)
@@ -564,12 +602,21 @@ public final class JwAutoRepository {
             }
         }
 
+        // 4) Matching online Mediator / Pub-Media tracks
+        for (JwAutoTrack t : JwAutoOnlineCatalog.searchOnlineTracks(context, query)) {
+            if (seenIds.add(t.mediaId)) {
+                matches.add(t);
+            }
+        }
+
         return matches;
     }
 
     // -------------------------------------------------------------------------
     // Recent Tracks & Playback Resumption Persistence
     // -------------------------------------------------------------------------
+
+    private static final String KEY_STREAM_META_PREFIX = "stream_meta_";
 
     public static void recordRecentTrack(Context context, JwAutoTrack track, long positionMs) {
         if (context == null || track == null || track.mediaId == null) {
@@ -592,12 +639,57 @@ public final class JwAutoRepository {
                 if (i > 0) sb.append('\n');
                 sb.append(ids.get(i));
             }
-            prefs.edit()
+            SharedPreferences.Editor editor = prefs.edit()
                     .putString(KEY_RECENT_IDS, sb.toString())
                     .putString(KEY_LAST_MEDIA_ID, track.mediaId)
-                    .putLong(KEY_LAST_POSITION_MS, Math.max(0L, positionMs))
-                    .apply();
+                    .putLong(KEY_LAST_POSITION_MS, Math.max(0L, positionMs));
+            if (track.isRemoteStream()) {
+                JSONObject json = new JSONObject();
+                json.put("mediaId", track.mediaId);
+                json.put("title", track.title);
+                json.put("subtitle", track.subtitle);
+                json.put("album", track.album);
+                json.put("filePath", track.filePath);
+                if (track.thumbnailPath != null) {
+                    json.put("thumbnailPath", track.thumbnailPath);
+                }
+                json.put("durationMs", track.durationMs);
+                json.put("keySymbol", track.keySymbol);
+                json.put("isVideoAudio", track.isVideoAudio);
+                editor.putString(KEY_STREAM_META_PREFIX + track.mediaId, json.toString());
+            }
+            editor.apply();
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static JwAutoTrack loadPersistedStreamTrack(Context context, String mediaId) {
+        if (context == null || mediaId == null) return null;
+        try {
+            String raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .getString(KEY_STREAM_META_PREFIX + mediaId, null);
+            if (raw == null || raw.isEmpty()) return null;
+            JSONObject j = new JSONObject(raw);
+            String url = j.optString("filePath", "");
+            if (url.isEmpty()) return null;
+            return new JwAutoTrack(
+                    j.optString("mediaId", mediaId),
+                    j.optString("title", "Audio Track"),
+                    j.optString("subtitle", ""),
+                    j.optString("album", "JW Library"),
+                    url,
+                    j.has("thumbnailPath") ? j.optString("thumbnailPath", null) : null,
+                    j.optLong("durationMs", 0L),
+                    0L,
+                    0L,
+                    j.optString("keySymbol", ""),
+                    0,
+                    0,
+                    0,
+                    j.optBoolean("isVideoAudio", false)
+            );
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 
@@ -652,7 +744,7 @@ public final class JwAutoRepository {
                 if (found == null) {
                     found = findTrackByMediaId(context, id);
                 }
-                if (found != null && found.fileExists()) {
+                if (found != null && found.isPlayable()) {
                     recent.add(found);
                 }
             }
@@ -675,10 +767,14 @@ public final class JwAutoRepository {
         }
 
         Bitmap decoded = null;
-        if (track.thumbnailPath != null && new File(track.thumbnailPath).isFile()) {
-            decoded = decodeSampledFile(track.thumbnailPath, maxDimPx);
+        if (track.thumbnailPath != null && !track.thumbnailPath.isEmpty()) {
+            if (track.thumbnailPath.startsWith("http://") || track.thumbnailPath.startsWith("https://")) {
+                decoded = downloadSampledBitmap(track.thumbnailPath, maxDimPx);
+            } else if (new File(track.thumbnailPath).isFile()) {
+                decoded = decodeSampledFile(track.thumbnailPath, maxDimPx);
+            }
         }
-        if (decoded == null && track.filePath != null && new File(track.filePath).isFile()) {
+        if (decoded == null && !track.isRemoteStream() && track.filePath != null && new File(track.filePath).isFile()) {
             MediaMetadataRetriever retriever = new MediaMetadataRetriever();
             try {
                 retriever.setDataSource(track.filePath);
@@ -699,6 +795,37 @@ public final class JwAutoRepository {
             ARTWORK_CACHE.put(cacheKey, decoded);
         }
         return decoded;
+    }
+
+    private static Bitmap downloadSampledBitmap(String urlString, int maxDimPx) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlString).openConnection();
+            conn.setConnectTimeout(5_000);
+            conn.setReadTimeout(6_000);
+            conn.setInstanceFollowRedirects(true);
+            if (conn.getResponseCode() < 200 || conn.getResponseCode() >= 300) {
+                return null;
+            }
+            try (InputStream is = conn.getInputStream();
+                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = is.read(buf)) != -1) {
+                    out.write(buf, 0, n);
+                }
+                byte[] bytes = out.toByteArray();
+                if (bytes.length > 0) {
+                    return decodeSampledBytes(bytes, maxDimPx);
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
+        return null;
     }
 
     public static Bitmap decodeSampledFile(String path, int maxDimPx) {

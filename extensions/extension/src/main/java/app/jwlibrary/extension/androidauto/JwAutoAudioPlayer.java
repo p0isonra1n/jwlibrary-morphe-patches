@@ -17,16 +17,19 @@ import android.util.Log;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
- * Local audio player for tracks and playlists initiated from Android Auto.
+ * Local and streaming audio player for tracks and playlists initiated from Android Auto.
  * Handles audio focus, becoming-noisy events, queue navigation, seeking,
- * and JW Library playlist trim offsets.
+ * HTTPS streaming with buffering updates, and JW Library playlist trim offsets.
  */
 public final class JwAutoAudioPlayer implements
         MediaPlayer.OnPreparedListener,
         MediaPlayer.OnCompletionListener,
         MediaPlayer.OnErrorListener,
+        MediaPlayer.OnInfoListener,
         AudioManager.OnAudioFocusChangeListener {
 
     private static final String TAG = "JwAutoAudioPlayer";
@@ -42,6 +45,7 @@ public final class JwAutoAudioPlayer implements
     private final Context appContext;
     private final AudioManager audioManager;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final ExecutorService prepareExecutor = Executors.newSingleThreadExecutor();
     private final Listener listener;
 
     private final AudioAttributes audioAttributes = new AudioAttributes.Builder()
@@ -57,6 +61,7 @@ public final class JwAutoAudioPlayer implements
     private boolean resumeOnFocusGain;
     private boolean noisyReceiverRegistered;
     private long pendingSeekPositionMs = -1L;
+    private long loadGeneration = 0L;
 
     private List<JwAutoTrack> queue = new ArrayList<>();
     private int currentIndex = -1;
@@ -266,6 +271,7 @@ public final class JwAutoAudioPlayer implements
 
     public void release() {
         mainHandler.post(() -> {
+            loadGeneration++;
             mainHandler.removeCallbacksAndMessages(null);
             releaseMediaPlayer();
             abandonAudioFocus();
@@ -273,13 +279,14 @@ public final class JwAutoAudioPlayer implements
             queue.clear();
             currentIndex = -1;
             currentState = PlaybackState.STATE_NONE;
+            prepareExecutor.shutdownNow();
         });
     }
 
     private void loadAndPlayCurrent(long explicitSeekMs) {
         JwAutoTrack track = getCurrentTrack();
-        if (track == null || !track.fileExists()) {
-            notifyState(PlaybackState.STATE_ERROR, 0L, 0f, "Audio file is unavailable");
+        if (track == null || !track.isPlayable()) {
+            notifyState(PlaybackState.STATE_ERROR, 0L, 0f, "Audio stream is unavailable");
             return;
         }
         if (!requestAudioFocus()) {
@@ -293,9 +300,53 @@ public final class JwAutoAudioPlayer implements
         prepared = false;
         playWhenPrepared = true;
         pendingSeekPositionMs = explicitSeekMs >= 0L ? explicitSeekMs : track.startTrimMs;
+        final long gen = ++loadGeneration;
 
         notifyTrackChanged(track, track.durationMs);
         notifyState(PlaybackState.STATE_BUFFERING, Math.max(0L, pendingSeekPositionMs), 0f, null);
+
+        if (track.isRemoteStream()) {
+            prepareExecutor.execute(() -> {
+                if (gen != loadGeneration) return;
+                MediaPlayer mp = null;
+                try {
+                    mp = new MediaPlayer();
+                    mp.setWakeMode(appContext, PowerManager.PARTIAL_WAKE_LOCK);
+                    mp.setAudioAttributes(audioAttributes);
+                    mp.setDataSource(track.filePath);
+                    final MediaPlayer readyMp = mp;
+                    mainHandler.post(() -> {
+                        if (gen != loadGeneration) {
+                            try {
+                                readyMp.release();
+                            } catch (Throwable ignored) {
+                            }
+                            return;
+                        }
+                        readyMp.setOnPreparedListener(this);
+                        readyMp.setOnCompletionListener(this);
+                        readyMp.setOnErrorListener(this);
+                        readyMp.setOnInfoListener(this);
+                        this.mediaPlayer = readyMp;
+                        readyMp.prepareAsync();
+                    });
+                } catch (Throwable t) {
+                    Log.e(TAG, "Failed to prepare stream: " + track.filePath, t);
+                    if (mp != null) {
+                        try {
+                            mp.release();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    mainHandler.post(() -> {
+                        if (gen != loadGeneration) return;
+                        releaseMediaPlayer();
+                        notifyState(PlaybackState.STATE_ERROR, 0L, 0f, "Unable to stream " + track.title);
+                    });
+                }
+            });
+            return;
+        }
 
         try {
             MediaPlayer mp = new MediaPlayer();
@@ -305,6 +356,7 @@ public final class JwAutoAudioPlayer implements
             mp.setOnPreparedListener(this);
             mp.setOnCompletionListener(this);
             mp.setOnErrorListener(this);
+            mp.setOnInfoListener(this);
             this.mediaPlayer = mp;
             mp.prepareAsync();
         } catch (Throwable t) {
@@ -312,6 +364,18 @@ public final class JwAutoAudioPlayer implements
             releaseMediaPlayer();
             notifyState(PlaybackState.STATE_ERROR, 0L, 0f, "Unable to play " + track.title);
         }
+    }
+
+    @Override
+    public boolean onInfo(MediaPlayer mp, int what, int extra) {
+        if (mp != this.mediaPlayer) return false;
+        if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
+            notifyState(PlaybackState.STATE_BUFFERING, getCurrentPositionMs(), 0f, null);
+        } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END && prepared) {
+            int state = isPlayingInternal() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
+            notifyState(state, getCurrentPositionMs(), state == PlaybackState.STATE_PLAYING ? 1.0f : 0f, null);
+        }
+        return false;
     }
 
     @Override

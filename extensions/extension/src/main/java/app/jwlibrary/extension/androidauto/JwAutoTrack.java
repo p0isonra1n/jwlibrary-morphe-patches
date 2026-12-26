@@ -60,8 +60,18 @@ public final class JwAutoTrack {
         this.isVideoAudio = isVideoAudio;
     }
 
+    public boolean isRemoteStream() {
+        return filePath != null
+                && (filePath.startsWith("http://") || filePath.startsWith("https://"));
+    }
+
+    public boolean isPlayable() {
+        return isRemoteStream()
+                || (filePath != null && !filePath.isEmpty() && new File(filePath).isFile());
+    }
+
     public boolean fileExists() {
-        return filePath != null && !filePath.isEmpty() && new File(filePath).isFile();
+        return isPlayable();
     }
 
     public MediaDescription toMediaDescription(Bitmap icon) {
