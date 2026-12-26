@@ -2,6 +2,7 @@ package app.jwlibrary.extension.meetingtimes;
 
 import android.app.Activity;
 import android.app.TimePickerDialog;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.widget.Toast;
@@ -31,9 +32,15 @@ public final class MeetingTimePickerActivity extends Activity {
                 : MeetingTimesPreferences.getMidweekMinute(this);
 
         boolean is24Hour = DateFormat.is24HourFormat(this);
+        boolean isNight = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        int dialogTheme = isNight
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
 
         TimePickerDialog dialog = new TimePickerDialog(
                 this,
+                dialogTheme,
                 (view, hourOfDay, minute) -> {
                     if (isWeekend) {
                         MeetingTimesPreferences.setWeekendTime(this, hourOfDay, minute);
