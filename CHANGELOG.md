@@ -1,3 +1,9 @@
+## [1.5.2](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.1...v1.5.2) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* resolve Settings preference intents at runtime for cloned package names ([a85c5f0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/a85c5f0fd9d1c378a5ffbf4301ac7620fc585059))
+
 ## [1.5.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.0...v1.5.1) (2026-12-26)
 
 ### 🐛 Bug Fixes
