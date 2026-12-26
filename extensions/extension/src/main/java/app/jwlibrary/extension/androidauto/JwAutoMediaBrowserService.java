@@ -50,6 +50,9 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
     private static final String FOLDER_ALL_AUDIO = "folder_all_audio";
     private static final String FOLDER_DOWNLOADED_COLLECTIONS = "folder_downloaded_collections";
     private static final String FOLDER_LATEST_ONLINE = "folder_latest_online";
+    private static final String FOLDER_BIBLE = "folder_bible";
+    private static final String FOLDER_BIBLE_HEBREW = "folder_bible_hebrew";
+    private static final String FOLDER_BIBLE_GREEK = "folder_bible_greek";
 
     private static final String PREFIX_PLAYLIST = "playlist:";
     private static final String PREFIX_PLAY_PLAYLIST = "play_playlist:";
@@ -59,6 +62,8 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
     private static final String PREFIX_ONLINE_CATEGORY = "online_cat:";
     private static final String PREFIX_PLAY_ONLINE_CATEGORY = "play_online_cat:";
     private static final String PREFIX_SHUFFLE_ONLINE_CATEGORY = "shuffle_online_cat:";
+    private static final String PREFIX_BIBLE_BOOK = "bible_book:";
+    private static final String PREFIX_PLAY_BIBLE_BOOK = "play_bible_book:";
     private static final String ACTION_SHUFFLE_MUSIC = "action_shuffle_music";
     private static final String ACTION_SHUFFLE_ALL = "action_shuffle_all";
     private static final String ACTION_PLAY_ALL = "action_play_all";
@@ -417,6 +422,8 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
 
         if (TAB_LIBRARY.equals(parentId)) {
             List<MediaBrowser.MediaItem> items = new ArrayList<>();
+            items.add(createBrowsableItem(FOLDER_BIBLE, "Bible (Audio)", "66 books • Stream or offline"));
+
             List<JwAutoRepository.AudioCollection> downloaded = JwAutoRepository.loadAudioCollections(this);
             JwAutoOnlineCatalog.OnlineCategory audioRoot =
                     JwAutoOnlineCatalog.fetchCategory(this, JwAutoOnlineCatalog.ROOT_AUDIO_KEY);
@@ -435,16 +442,56 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
                 return items;
             }
 
-            // Offline fallback: show locally downloaded audio collections directly
-            if (downloaded.isEmpty()) {
-                return Collections.singletonList(createInfoItem(
-                        "No audio available",
-                        "Connect to the internet to stream or download audio in JW Library"
-                ));
-            }
+            // Offline fallback: show locally downloaded audio collections directly alongside Bible
             for (JwAutoRepository.AudioCollection c : downloaded) {
                 String countText = c.tracks.size() == 1 ? "1 track" : (c.tracks.size() + " tracks");
                 items.add(createBrowsableItem(PREFIX_COLLECTION + c.id, c.title, countText));
+            }
+            return items;
+        }
+
+        if (FOLDER_BIBLE.equals(parentId)) {
+            List<MediaBrowser.MediaItem> items = new ArrayList<>(2);
+            items.add(createBrowsableItem(FOLDER_BIBLE_HEBREW, "Hebrew-Aramaic Scriptures", "Genesis – Malachi (39 books)"));
+            items.add(createBrowsableItem(FOLDER_BIBLE_GREEK, "Christian Greek Scriptures", "Matthew – Revelation (27 books)"));
+            return items;
+        }
+
+        if (FOLDER_BIBLE_HEBREW.equals(parentId) || FOLDER_BIBLE_GREEK.equals(parentId)) {
+            int start = FOLDER_BIBLE_HEBREW.equals(parentId) ? 1 : 40;
+            int end = FOLDER_BIBLE_HEBREW.equals(parentId) ? 39 : 66;
+            List<MediaBrowser.MediaItem> items = new ArrayList<>(end - start + 1);
+            for (int num = start; num <= end; num++) {
+                JwAutoOnlineCatalog.BibleBook book = JwAutoOnlineCatalog.findBibleBook(num);
+                if (book == null) continue;
+                String sub = book.chapters == 1 ? "1 chapter" : (book.chapters + " chapters");
+                items.add(createBrowsableItem(PREFIX_BIBLE_BOOK + book.bookNumber, book.name, sub));
+            }
+            return items;
+        }
+
+        if (parentId.startsWith(PREFIX_BIBLE_BOOK)) {
+            int bookNum = (int) parseLongSafe(parentId.substring(PREFIX_BIBLE_BOOK.length()), -1L);
+            JwAutoOnlineCatalog.BibleBook book = JwAutoOnlineCatalog.findBibleBook(bookNum);
+            if (book == null) return Collections.emptyList();
+
+            List<JwAutoTrack> chapters = JwAutoOnlineCatalog.fetchBibleBookAudio(this, bookNum);
+            if (chapters.isEmpty()) {
+                return Collections.singletonList(createInfoItem(
+                        "Unable to load " + book.name,
+                        "Connect to the internet or download Bible audio in JW Library"
+                ));
+            }
+            List<MediaBrowser.MediaItem> items = new ArrayList<>(chapters.size() + 1);
+            if (chapters.size() > 1) {
+                items.add(createPlayableActionItem(
+                        PREFIX_PLAY_BIBLE_BOOK + bookNum,
+                        "Play All (" + book.name + ")",
+                        chapters.size() + " chapters"
+                ));
+            }
+            for (JwAutoTrack chapter : chapters) {
+                items.add(createPlayableItem(chapter));
             }
             return items;
         }
@@ -612,6 +659,19 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
     // -------------------------------------------------------------------------
 
     private void handlePlayFromMediaId(String mediaId) {
+        if (mediaId.startsWith(PREFIX_PLAY_BIBLE_BOOK)) {
+            int bookNum = (int) parseLongSafe(mediaId.substring(PREFIX_PLAY_BIBLE_BOOK.length()), -1L);
+            JwAutoOnlineCatalog.BibleBook book = JwAutoOnlineCatalog.findBibleBook(bookNum);
+            List<JwAutoTrack> chapters = JwAutoOnlineCatalog.fetchBibleBookAudio(this, bookNum);
+            if (!chapters.isEmpty()) {
+                String title = book != null ? ("Bible — " + book.name) : "Bible";
+                localPlayer.playQueue(chapters, 0, title, -1L);
+            } else {
+                publishError("Unable to play Bible book");
+            }
+            return;
+        }
+
         if (mediaId.startsWith(PREFIX_PLAY_ONLINE_CATEGORY)) {
             String catKey = mediaId.substring(PREFIX_PLAY_ONLINE_CATEGORY.length());
             JwAutoOnlineCatalog.OnlineCategory cat = JwAutoOnlineCatalog.fetchCategory(this, catKey);

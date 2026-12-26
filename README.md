@@ -7,6 +7,7 @@ Custom [Morphe](https://morphe.software/) patch project for **JW Library** (`org
 ### 1. Android Auto support
 Adds native **Android Auto** media browsing, streaming, and playback support to JW Library:
 - **4-Tab Car Browsing Interface**: **Playlists**, **Library**, **Music**, and **Recent** (with playback resumption).
+- **Bible Audio (All 66 Books)**: Browse Hebrew-Aramaic and Christian Greek Scriptures by book and chapter directly inside **Library → Bible (Audio)** (or via voice search), playing locally downloaded chapters offline and streaming all other chapters over HTTPS.
 - **Online Streaming & Offline Playback**: Browses JW Library's full online audio & music catalog (via Mediator & Pub-Media APIs) and streams directly over HTTPS without requiring prior downloads, while automatically using locally downloaded files when available.
 - **Live Sync with Phone Playback**: Hooks JW Library's native `AudioService` so audio started on your phone mirrors to Android Auto with metadata, artwork, and head-unit controls.
 - **Voice Search**: Supports Android Auto / Google Assistant `onPlayFromSearch` across both downloaded and online audio.

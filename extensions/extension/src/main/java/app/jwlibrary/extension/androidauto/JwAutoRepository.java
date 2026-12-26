@@ -522,6 +522,26 @@ public final class JwAutoRepository {
         return tracks;
     }
 
+    /**
+     * Returns locally downloaded Bible audio chapters for the given book number (1..66),
+     * keyed by chapter/track number so Bible playback uses local files when available.
+     */
+    public static Map<Integer, JwAutoTrack> loadDownloadedBibleBook(Context context, int bookNumber) {
+        Map<Integer, JwAutoTrack> byChapter = new HashMap<>();
+        if (context == null || bookNumber < 1 || bookNumber > 66) {
+            return byChapter;
+        }
+        for (JwAutoTrack t : loadAllDownloadedAudio(context)) {
+            if (t.bookNumber == bookNumber && t.trackNumber > 0 && !t.isRemoteStream()) {
+                String sym = t.keySymbol != null ? t.keySymbol.toLowerCase(Locale.ROOT) : "";
+                if ("nwt".equals(sym) || "nwtsty".equals(sym) || "bi12".equals(sym) || sym.startsWith("nwt")) {
+                    byChapter.putIfAbsent(t.trackNumber, t);
+                }
+            }
+        }
+        return byChapter;
+    }
+
     public static JwAutoTrack findTrackByMediaId(Context context, String mediaId) {
         if (mediaId == null || mediaId.isEmpty()) {
             return null;

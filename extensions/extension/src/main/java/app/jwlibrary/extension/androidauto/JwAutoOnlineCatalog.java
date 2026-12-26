@@ -365,6 +365,217 @@ public final class JwAutoOnlineCatalog {
         return pubTracks.size() == 1 ? pubTracks.get(0) : null;
     }
 
+    public static final class BibleBook {
+        public final int bookNumber;
+        public final String name;
+        public final int chapters;
+
+        BibleBook(int bookNumber, String name, int chapters) {
+            this.bookNumber = bookNumber;
+            this.name = name;
+            this.chapters = chapters;
+        }
+    }
+
+    public static final BibleBook[] BIBLE_BOOKS = new BibleBook[] {
+            new BibleBook(1, "Genesis", 50),
+            new BibleBook(2, "Exodus", 40),
+            new BibleBook(3, "Leviticus", 27),
+            new BibleBook(4, "Numbers", 36),
+            new BibleBook(5, "Deuteronomy", 34),
+            new BibleBook(6, "Joshua", 24),
+            new BibleBook(7, "Judges", 21),
+            new BibleBook(8, "Ruth", 4),
+            new BibleBook(9, "1 Samuel", 31),
+            new BibleBook(10, "2 Samuel", 24),
+            new BibleBook(11, "1 Kings", 22),
+            new BibleBook(12, "2 Kings", 25),
+            new BibleBook(13, "1 Chronicles", 29),
+            new BibleBook(14, "2 Chronicles", 36),
+            new BibleBook(15, "Ezra", 10),
+            new BibleBook(16, "Nehemiah", 13),
+            new BibleBook(17, "Esther", 10),
+            new BibleBook(18, "Job", 42),
+            new BibleBook(19, "Psalms", 150),
+            new BibleBook(20, "Proverbs", 31),
+            new BibleBook(21, "Ecclesiastes", 12),
+            new BibleBook(22, "Song of Solomon", 8),
+            new BibleBook(23, "Isaiah", 66),
+            new BibleBook(24, "Jeremiah", 52),
+            new BibleBook(25, "Lamentations", 5),
+            new BibleBook(26, "Ezekiel", 48),
+            new BibleBook(27, "Daniel", 12),
+            new BibleBook(28, "Hosea", 14),
+            new BibleBook(29, "Joel", 3),
+            new BibleBook(30, "Amos", 9),
+            new BibleBook(31, "Obadiah", 1),
+            new BibleBook(32, "Jonah", 4),
+            new BibleBook(33, "Micah", 7),
+            new BibleBook(34, "Nahum", 3),
+            new BibleBook(35, "Habakkuk", 3),
+            new BibleBook(36, "Zephaniah", 3),
+            new BibleBook(37, "Haggai", 2),
+            new BibleBook(38, "Zechariah", 14),
+            new BibleBook(39, "Malachi", 4),
+            new BibleBook(40, "Matthew", 28),
+            new BibleBook(41, "Mark", 16),
+            new BibleBook(42, "Luke", 24),
+            new BibleBook(43, "John", 21),
+            new BibleBook(44, "Acts", 28),
+            new BibleBook(45, "Romans", 16),
+            new BibleBook(46, "1 Corinthians", 16),
+            new BibleBook(47, "2 Corinthians", 13),
+            new BibleBook(48, "Galatians", 6),
+            new BibleBook(49, "Ephesians", 6),
+            new BibleBook(50, "Philippians", 4),
+            new BibleBook(51, "Colossians", 4),
+            new BibleBook(52, "1 Thessalonians", 5),
+            new BibleBook(53, "2 Thessalonians", 3),
+            new BibleBook(54, "1 Timothy", 6),
+            new BibleBook(55, "2 Timothy", 4),
+            new BibleBook(56, "Titus", 3),
+            new BibleBook(57, "Philemon", 1),
+            new BibleBook(58, "Hebrews", 13),
+            new BibleBook(59, "James", 5),
+            new BibleBook(60, "1 Peter", 5),
+            new BibleBook(61, "2 Peter", 3),
+            new BibleBook(62, "1 John", 5),
+            new BibleBook(63, "2 John", 1),
+            new BibleBook(64, "3 John", 1),
+            new BibleBook(65, "Jude", 1),
+            new BibleBook(66, "Revelation", 22),
+    };
+
+    public static BibleBook findBibleBook(int bookNumber) {
+        if (bookNumber < 1 || bookNumber > BIBLE_BOOKS.length) return null;
+        return BIBLE_BOOKS[bookNumber - 1];
+    }
+
+    /**
+     * Fetches playable audio chapters for a Bible book (1..66), preferring locally downloaded
+     * chapters when available and streaming all other chapters via GETPUBMEDIALINKS (nwt / bi12).
+     */
+    public static List<JwAutoTrack> fetchBibleBookAudio(Context context, int bookNumber) {
+        BibleBook book = findBibleBook(bookNumber);
+        if (book == null) {
+            return Collections.emptyList();
+        }
+        String lang = resolveLanguageSymbol(context);
+        String cacheKey = "bible:" + bookNumber + ":" + lang;
+        CacheEntry<List<JwAutoTrack>> cached = PUB_MEDIA_CACHE.get(cacheKey);
+        if (cached != null && cached.isFresh()) {
+            return cached.value;
+        }
+
+        Map<Integer, JwAutoTrack> downloaded = JwAutoRepository.loadDownloadedBibleBook(context, bookNumber);
+        List<JwAutoTrack> tracks = fetchBibleBookFromPubMedia(lang, "nwt", book, downloaded);
+        if (tracks.isEmpty()) {
+            tracks = fetchBibleBookFromPubMedia(lang, "bi12", book, downloaded);
+        }
+        if (tracks.isEmpty() && !downloaded.isEmpty()) {
+            List<Integer> chapters = new ArrayList<>(downloaded.keySet());
+            Collections.sort(chapters);
+            tracks = new ArrayList<>(chapters.size());
+            for (int ch : chapters) {
+                JwAutoTrack local = downloaded.get(ch);
+                if (local != null) {
+                    tracks.add(local);
+                }
+            }
+        }
+
+        if (!tracks.isEmpty()) {
+            List<JwAutoTrack> unmodifiable = Collections.unmodifiableList(tracks);
+            PUB_MEDIA_CACHE.put(cacheKey, new CacheEntry<>(unmodifiable));
+            for (JwAutoTrack t : unmodifiable) {
+                TRACK_BY_MEDIA_ID.put(t.mediaId, t);
+                QUEUE_BY_MEDIA_ID.put(t.mediaId, unmodifiable);
+            }
+            return unmodifiable;
+        }
+        return cached != null ? cached.value : Collections.emptyList();
+    }
+
+    private static List<JwAutoTrack> fetchBibleBookFromPubMedia(
+            String lang,
+            String pubSymbol,
+            BibleBook book,
+            Map<Integer, JwAutoTrack> downloaded
+    ) {
+        try {
+            String url = PUB_MEDIA_BASE
+                    + "?output=json&fileformat=MP3&alllangs=0"
+                    + "&txtCMSLang=" + URLEncoder.encode(lang, "UTF-8")
+                    + "&langwritten=" + URLEncoder.encode(lang, "UTF-8")
+                    + "&pub=" + URLEncoder.encode(pubSymbol, "UTF-8")
+                    + "&booknum=" + book.bookNumber;
+            String body = httpGetString(url);
+            if (body == null || body.isEmpty()) {
+                return Collections.emptyList();
+            }
+            JSONObject root = new JSONObject(body);
+            JSONObject filesObj = root.optJSONObject("files");
+            if (filesObj == null) return Collections.emptyList();
+            JSONObject langFiles = filesObj.optJSONObject(lang);
+            if (langFiles == null && filesObj.names() != null && filesObj.names().length() > 0) {
+                langFiles = filesObj.optJSONObject(filesObj.names().optString(0));
+            }
+            if (langFiles == null) return Collections.emptyList();
+            JSONArray mp3Array = langFiles.optJSONArray("MP3");
+            if (mp3Array == null || mp3Array.length() == 0) return Collections.emptyList();
+
+            List<JwAutoTrack> tracks = new ArrayList<>(mp3Array.length());
+            for (int i = 0; i < mp3Array.length(); i++) {
+                JSONObject item = mp3Array.optJSONObject(i);
+                if (item == null) continue;
+                int trackNum = item.optInt("track", i + 1);
+                JwAutoTrack local = downloaded.get(trackNum);
+                if (local != null) {
+                    tracks.add(local);
+                    continue;
+                }
+                JSONObject fileObj = item.optJSONObject("file");
+                String streamUrl = fileObj != null ? fileObj.optString("url", "") : "";
+                if (streamUrl.isEmpty()) continue;
+
+                String title = item.optString("title", "");
+                if (title.isEmpty()) {
+                    title = book.name + " " + trackNum;
+                }
+                int docId = item.optInt("docid", 0);
+                long durationMs = Math.round(item.optDouble("duration", 0.0) * 1000.0);
+                String thumbUrl = null;
+                JSONObject trackImage = item.optJSONObject("trackImage");
+                if (trackImage != null) {
+                    String u = trackImage.optString("url", "");
+                    if (!u.isEmpty()) thumbUrl = u;
+                }
+
+                String mediaId = "bible_ch:" + book.bookNumber + ":" + trackNum + ":" + lang;
+                tracks.add(new JwAutoTrack(
+                        mediaId,
+                        title,
+                        book.name,
+                        "Bible — " + book.name,
+                        streamUrl,
+                        thumbUrl,
+                        durationMs,
+                        0L,
+                        0L,
+                        pubSymbol,
+                        trackNum,
+                        book.bookNumber,
+                        docId,
+                        false
+                ));
+            }
+            return tracks;
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to fetch Bible book " + book.name + " (" + pubSymbol + ")", t);
+            return Collections.emptyList();
+        }
+    }
+
     public static JwAutoTrack findCachedTrackByMediaId(String mediaId) {
         if (mediaId == null) return null;
         return TRACK_BY_MEDIA_ID.get(mediaId);
@@ -377,6 +588,18 @@ public final class JwAutoOnlineCatalog {
 
     public static List<JwAutoTrack> searchOnlineTracks(Context context, String query) {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.US);
+        // Check if query matches a Bible book name (e.g. "Psalms", "Genesis", "Matthew").
+        if (!q.isEmpty()) {
+            for (BibleBook book : BIBLE_BOOKS) {
+                String bName = book.name.toLowerCase(Locale.US);
+                if (q.equals(bName) || q.contains(bName) || (q.length() >= 4 && bName.startsWith(q))) {
+                    List<JwAutoTrack> chapters = fetchBibleBookAudio(context, book.bookNumber);
+                    if (!chapters.isEmpty()) {
+                        return chapters;
+                    }
+                }
+            }
+        }
         // Ensure Audio root is loaded at least once so voice search has online content even cold.
         if (TRACK_BY_MEDIA_ID.isEmpty()) {
             fetchCategory(context, ROOT_AUDIO_KEY);
