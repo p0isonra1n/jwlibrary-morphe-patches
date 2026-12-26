@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.3.1...v1.4.0) (2026-12-26)
+
+### ✨ New Features
+
+* add online media browsing and HTTPS streaming to Android Auto ([4767fc9](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/4767fc9033484d8a2b828fe362c6034e500a165f))
+
 ## [1.3.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.3.0...v1.3.1) (2026-12-26)
 
 ### 🐛 Bug Fixes
