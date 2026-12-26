@@ -4,10 +4,13 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.util.Log;
+import android.view.ContextThemeWrapper;
 import android.widget.Toast;
 
 /**
@@ -15,6 +18,8 @@ import android.widget.Toast;
  * to create/link/disconnect a Google Drive (SAF) sync file or trigger a manual sync.
  */
 public final class CloudSyncActivity extends Activity {
+
+    private static final String TAG = "JwCloudSync";
 
     public static final String EXTRA_ACTION = "action";
     public static final String ACTION_SETUP = "setup";
@@ -28,12 +33,30 @@ public final class CloudSyncActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        String action = getIntent() != null ? getIntent().getStringExtra(EXTRA_ACTION) : ACTION_SETUP;
-        if (ACTION_SYNC_NOW.equals(action)) {
-            handleSyncNow();
-        } else {
-            showSetupDialog();
+        try {
+            String action = getIntent() != null ? getIntent().getStringExtra(EXTRA_ACTION) : ACTION_SETUP;
+            if (ACTION_SYNC_NOW.equals(action)) {
+                handleSyncNow();
+            } else {
+                showSetupDialog();
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "CloudSyncActivity.onCreate failed", t);
+            Toast.makeText(
+                    getApplicationContext(),
+                    "Cloud Sync error: " + t.getClass().getSimpleName() + ": " + t.getMessage(),
+                    Toast.LENGTH_LONG
+            ).show();
+            finish();
         }
+    }
+
+    private int resolveDialogTheme() {
+        boolean isNight = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        return isNight
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
     }
 
     private void showSetupDialog() {
@@ -49,7 +72,8 @@ public final class CloudSyncActivity extends Activity {
                         "Link existing sync file (Google Drive)"
                 };
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+        ContextThemeWrapper themedCtx = new ContextThemeWrapper(this, resolveDialogTheme());
+        AlertDialog.Builder builder = new AlertDialog.Builder(themedCtx, resolveDialogTheme())
                 .setTitle("Cloud Sync (Google Drive)")
                 .setItems(options, new DialogInterface.OnClickListener() {
                     @Override
