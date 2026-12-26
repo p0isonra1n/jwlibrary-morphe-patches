@@ -72,8 +72,7 @@ public final class CloudSyncActivity extends Activity {
                         "Link existing sync file (Google Drive)"
                 };
 
-        ContextThemeWrapper themedCtx = new ContextThemeWrapper(this, resolveDialogTheme());
-        AlertDialog.Builder builder = new AlertDialog.Builder(themedCtx, resolveDialogTheme())
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, resolveDialogTheme())
                 .setTitle("Cloud Sync (Google Drive)")
                 .setItems(options, new DialogInterface.OnClickListener() {
                     @Override

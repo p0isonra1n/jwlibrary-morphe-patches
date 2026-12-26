@@ -176,25 +176,12 @@ private fun createTimePreference(
     key: String,
     title: String,
     defaultSummary: String,
-    meetingType: String,
-): Element {
-    val pref = doc.createElement("Preference").apply {
-        setAttributeNS(ANDROID_NS, "android:title", title)
-        setAttributeNS(ANDROID_NS, "android:key", key)
-        setAttributeNS(ANDROID_NS, "android:summary", defaultSummary)
-        setAttributeNS(APP_NS, "app:iconSpaceReserved", "false")
-    }
-    val intent = doc.createElement("intent").apply {
-        setAttributeNS(ANDROID_NS, "android:targetPackage", "org.jw.jwlibrary.mobile")
-        setAttributeNS(ANDROID_NS, "android:targetClass", MEETING_TIME_PICKER_ACTIVITY_NAME)
-    }
-    val extra = doc.createElement("extra").apply {
-        setAttributeNS(ANDROID_NS, "android:name", "meeting_type")
-        setAttributeNS(ANDROID_NS, "android:value", meetingType)
-    }
-    intent.appendChild(extra)
-    pref.appendChild(intent)
-    return pref
+    @Suppress("UNUSED_PARAMETER") meetingType: String,
+): Element = doc.createElement("Preference").apply {
+    setAttributeNS(ANDROID_NS, "android:title", title)
+    setAttributeNS(ANDROID_NS, "android:key", key)
+    setAttributeNS(ANDROID_NS, "android:summary", defaultSummary)
+    setAttributeNS(APP_NS, "app:iconSpaceReserved", "false")
 }
 
 private fun childElements(parent: Element, tagName: String): List<Element> {

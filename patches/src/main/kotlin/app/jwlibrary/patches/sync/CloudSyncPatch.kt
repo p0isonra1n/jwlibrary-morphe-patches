@@ -169,25 +169,12 @@ private fun createActionPreference(
     key: String,
     title: String,
     defaultSummary: String,
-    action: String,
-): Element {
-    val pref = doc.createElement("Preference").apply {
-        setAttributeNS(ANDROID_NS, "android:title", title)
-        setAttributeNS(ANDROID_NS, "android:key", key)
-        setAttributeNS(ANDROID_NS, "android:summary", defaultSummary)
-        setAttributeNS(APP_NS, "app:iconSpaceReserved", "false")
-    }
-    val intent = doc.createElement("intent").apply {
-        setAttributeNS(ANDROID_NS, "android:targetPackage", "org.jw.jwlibrary.mobile")
-        setAttributeNS(ANDROID_NS, "android:targetClass", CLOUD_SYNC_ACTIVITY_NAME)
-    }
-    val extra = doc.createElement("extra").apply {
-        setAttributeNS(ANDROID_NS, "android:name", "action")
-        setAttributeNS(ANDROID_NS, "android:value", action)
-    }
-    intent.appendChild(extra)
-    pref.appendChild(intent)
-    return pref
+    @Suppress("UNUSED_PARAMETER") action: String,
+): Element = doc.createElement("Preference").apply {
+    setAttributeNS(ANDROID_NS, "android:title", title)
+    setAttributeNS(ANDROID_NS, "android:key", key)
+    setAttributeNS(ANDROID_NS, "android:summary", defaultSummary)
+    setAttributeNS(APP_NS, "app:iconSpaceReserved", "false")
 }
 
 private fun childElements(parent: Element, tagName: String): List<Element> {

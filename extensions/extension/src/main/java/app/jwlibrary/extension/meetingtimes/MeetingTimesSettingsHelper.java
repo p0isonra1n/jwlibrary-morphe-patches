@@ -1,6 +1,7 @@
 package app.jwlibrary.extension.meetingtimes;
 
 import android.content.Context;
+import android.content.Intent;
 import android.util.Log;
 
 import java.lang.ref.WeakReference;
@@ -8,8 +9,8 @@ import java.lang.reflect.Method;
 
 /**
  * Holds weak references to the meeting-time Preference rows inside JW Library's
- * Settings screen so their summaries stay in sync immediately after the user
- * picks a new time in MeetingTimePickerActivity.
+ * Settings screen so their Intents (compatible with cloned package names) and
+ * summaries stay in sync immediately after the user picks a new time.
  */
 public final class MeetingTimesSettingsHelper {
 
@@ -32,6 +33,19 @@ public final class MeetingTimesSettingsHelper {
         midweekPrefRef = new WeakReference<>(midweekPref);
         weekendPrefRef = new WeakReference<>(weekendPref);
         setSummaryMethodName = summaryMethodName;
+
+        if (context != null) {
+            if (midweekPref != null) {
+                Intent intent = new Intent(context, MeetingTimePickerActivity.class);
+                intent.putExtra(MeetingTimePickerActivity.EXTRA_MEETING_TYPE, MeetingTimePickerActivity.TYPE_MIDWEEK);
+                applyIntent(midweekPref, intent);
+            }
+            if (weekendPref != null) {
+                Intent intent = new Intent(context, MeetingTimePickerActivity.class);
+                intent.putExtra(MeetingTimePickerActivity.EXTRA_MEETING_TYPE, MeetingTimePickerActivity.TYPE_WEEKEND);
+                applyIntent(weekendPref, intent);
+            }
+        }
         refreshPreferenceSummaries(context);
     }
 
@@ -41,6 +55,28 @@ public final class MeetingTimesSettingsHelper {
         }
         applySummary(midweekPrefRef.get(), MeetingTimesPreferences.getFormattedMidweekTime(context));
         applySummary(weekendPrefRef.get(), MeetingTimesPreferences.getFormattedWeekendTime(context));
+    }
+
+    private static void applyIntent(Object preference, Intent intent) {
+        if (preference == null || intent == null) {
+            return;
+        }
+        try {
+            Class<?> current = preference.getClass();
+            while (current != null && current != Object.class) {
+                for (Method m : current.getDeclaredMethods()) {
+                    Class<?>[] params = m.getParameterTypes();
+                    if (params.length == 1 && params[0] == Intent.class && m.getReturnType() == void.class) {
+                        m.setAccessible(true);
+                        m.invoke(preference, intent);
+                        return;
+                    }
+                }
+                current = current.getSuperclass();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Unable to set preference intent", t);
+        }
     }
 
     private static void applySummary(Object preference, CharSequence summary) {
