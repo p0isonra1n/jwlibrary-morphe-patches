@@ -32,12 +32,54 @@ public final class CloudSyncManager {
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final AtomicBoolean SYNCING = new AtomicBoolean(false);
     private static volatile long lastAutoSyncAttemptMs = 0L;
+    private static volatile Object userdataReloader;
+    private static volatile String userdataReloaderMethodName;
 
     public interface SyncCallback {
         void onComplete(boolean success, String message, int pulledCount, int pushedCount);
     }
 
     private CloudSyncManager() {
+    }
+
+    /**
+     * Hook called from JW Library's Userdata database reloader consumer constructor (rb.c$d$g.<init>)
+     * so we can trigger a live in-memory reload of Notes, Tags, Highlights, and Bookmarks after sync.
+     */
+    @SuppressWarnings("unused")
+    public static void registerUserdataReloader(Object reloader, String methodName) {
+        if (reloader != null && methodName != null && !methodName.isEmpty()) {
+            userdataReloader = reloader;
+            userdataReloaderMethodName = methodName;
+        }
+    }
+
+    private static void triggerUserdataReload() {
+        Object reloader = userdataReloader;
+        String methodName = userdataReloaderMethodName;
+        if (reloader == null || methodName == null) {
+            return;
+        }
+        try {
+            Class<?> unitClass = Class.forName("kotlin.Unit");
+            Object unitInstance = null;
+            for (java.lang.reflect.Field f : unitClass.getDeclaredFields()) {
+                if (f.getType() == unitClass && java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                    f.setAccessible(true);
+                    unitInstance = f.get(null);
+                    break;
+                }
+            }
+            if (unitInstance == null) {
+                return;
+            }
+            java.lang.reflect.Method m = reloader.getClass().getDeclaredMethod(methodName, unitClass);
+            m.setAccessible(true);
+            m.invoke(reloader, unitInstance);
+            Log.i(TAG, "Triggered live UserdataManager reload");
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to trigger live UserdataManager reload", t);
+        }
     }
 
     /**
@@ -116,6 +158,7 @@ public final class CloudSyncManager {
                     // 5. Apply merged changes to local userData.db if anything changed locally.
                     if (result.localChanged) {
                         UserDataSnapshot.applyToLocal(appCtx, dbFile, result.merged);
+                        triggerUserdataReload();
                     }
 
                     // 6. Write merged snapshot back to Google Drive / SAF URI if remote needs updating.
@@ -127,11 +170,15 @@ public final class CloudSyncManager {
 
                     // 7. Save updated baseline & sync status.
                     writeBaseline(appCtx, mergedJson);
+                    String countsSummary = result.merged.notes.size() + " notes, "
+                            + result.merged.tags.size() + " tags, "
+                            + result.merged.userMarks.size() + " highlights";
                     String status;
                     if (result.pulledCount == 0 && result.pushedCount == 0) {
-                        status = "Up to date";
+                        status = "Up to date (" + countsSummary + ")";
                     } else {
-                        status = "Synced (↓" + result.pulledCount + " ↑" + result.pushedCount + ")";
+                        status = "Synced ↓" + result.pulledCount + " ↑" + result.pushedCount
+                                + " (" + countsSummary + ")";
                     }
                     CloudSyncPreferences.recordSyncResult(appCtx, System.currentTimeMillis(), status);
                     CloudSyncSettingsHelper.refreshSummaries(appCtx);

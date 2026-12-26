@@ -86,6 +86,29 @@ val cloudSyncPatch = patch(
                 invoke-static { p0 }, $CLOUD_SYNC_MANAGER_CLASS->onAppResumed(Landroid/content/Context;)V
             """.trimIndent(),
         )
+
+        // 5. Capture JW Library's live UserdataManager database reloader consumer (rb.c$d$g)
+        // so Notes, Tags, Highlights, and Bookmarks refresh immediately after sync without restarting.
+        val reloaderMethod = UserdataReloaderAcceptFingerprint.method
+        val reloaderClass = UserdataReloaderAcceptFingerprint.classDef
+        val reloaderCtor = reloaderClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.CONSTRUCTOR.value) != 0 &&
+                (method.accessFlags and AccessFlags.STATIC.value) == 0
+        } ?: throw PatchException("Could not find constructor on ${reloaderClass.type}")
+        val returnVoidIndices = reloaderCtor.implementation!!.instructions
+            .withIndex()
+            .filter { it.value.opcode == com.android.tools.smali.dexlib2.Opcode.RETURN_VOID }
+            .map { it.index }
+            .reversed()
+        for (idx in returnVoidIndices) {
+            reloaderCtor.addInstructions(
+                idx,
+                """
+                    const-string t0, "${reloaderMethod.name}"
+                    invoke-static { p0, t0 }, $CLOUD_SYNC_MANAGER_CLASS->registerUserdataReloader(Ljava/lang/Object;Ljava/lang/String;)V
+                """.trimIndent(),
+            )
+        }
     }
 }
 

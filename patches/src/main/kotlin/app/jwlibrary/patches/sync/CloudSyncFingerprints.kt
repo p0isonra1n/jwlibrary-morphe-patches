@@ -2,6 +2,7 @@ package app.jwlibrary.patches.sync
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
 
 internal const val SILO_CONTAINER_CLASS = "Lorg/jw/jwlibrary/mobile/activity/SiloContainer;"
 internal const val SETTINGS_FRAGMENT_CLASS = "Lorg/jw/jwlibrary/mobile/activity/Settings\$a;"
@@ -39,5 +40,17 @@ internal object CloudSyncSettingsBindFingerprint : Fingerprint(
             returnType = "V",
             parameters = listOf("Ljava/lang/CharSequence;"),
         ),
+    ),
+)
+
+/**
+ * Matches the RxJava Consumer (rb.c$d$g) that reopens userData.db and emits a fresh
+ * database connection into JW Library's UserdataManager BehaviorSubject after restore.
+ */
+internal object UserdataReloaderAcceptFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Lkotlin/Unit;"),
+    filters = listOf(
+        string("userData.db"),
     ),
 )
