@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* move meeting part start time badges after titles ([995368e](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/995368e396a095c294d6bfbe9d5c211f609e7c87))
+
 ## [1.1.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-26)
 
 ### ✨ New Features
