@@ -1,3 +1,9 @@
+## [1.3.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.3.0...v1.3.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* hide extra highlight color row when palette is collapsed ([60b92ac](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/60b92ac1122b8bd34cf43f14c44d3d025043b295))
+
 ## [1.3.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-26)
 
 ### ✨ New Features
