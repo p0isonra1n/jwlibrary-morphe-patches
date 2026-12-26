@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.4...v1.6.0) (2026-12-26)
+
+### ✨ New Features
+
+* add Bible audio browsing and streaming to Android Auto ([4acb1b7](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/4acb1b7d7be9facdfe2b0879be0727273c41642f))
+
 ## [1.5.4](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.3...v1.5.4) (2026-12-26)
 
 ### 🐛 Bug Fixes
