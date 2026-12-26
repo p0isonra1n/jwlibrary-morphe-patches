@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-26)
+
+### ✨ New Features
+
+* add Extra highlight colors patch with 6 additional colors ([e24076b](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/e24076b07d9239d4b581578e9ddaa556d59f3058))
+
 ## [1.2.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.1.1...v1.2.0) (2026-12-26)
 
 ### ✨ New Features
