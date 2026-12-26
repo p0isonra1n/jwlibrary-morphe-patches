@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T09:29:37",
-  "description": "## [1.5.2](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.1...v1.5.2) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* resolve Settings preference intents at runtime for cloned package names ([a85c5f0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/a85c5f0fd9d1c378a5ffbf4301ac7620fc585059))",
-  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.5.2/patches-1.5.2.mpp",
+  "created_at": "2026-12-26T09:42:37",
+  "description": "## [1.5.3](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.2...v1.5.3) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* trigger live UserdataManager reload after Cloud Sync so notes and tags appear immediately ([5736bc3](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/5736bc368cb25320908c1981312f9a3a90fe642e))",
+  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.5.3/patches-1.5.3.mpp",
   "signature_download_url": "",
-  "version": "1.5.2"
+  "version": "1.5.3"
 }
