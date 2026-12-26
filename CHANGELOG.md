@@ -1,3 +1,9 @@
+## [1.5.4](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.3...v1.5.4) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* use modern DeviceDefault theme for meeting time picker dialog ([8078031](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/8078031d273415403a6dcb80747350dd056408a1))
+
 ## [1.5.3](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.2...v1.5.3) (2026-12-26)
 
 ### 🐛 Bug Fixes
