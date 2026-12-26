@@ -1,3 +1,9 @@
+## [1.5.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.0...v1.5.1) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* use explicit DeviceDefault dialog theme in CloudSyncActivity ([dab6ed9](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/dab6ed9431908b3d48d76e56e154b84a9998a028))
+
 ## [1.5.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-26)
 
 ### ✨ New Features
