@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-26)
+
+### ✨ New Features
+
+* add Cloud sync (Google Drive) patch with 3-way merge ([be1688b](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/be1688bb2b00a993b3a1717f4e35c52aa95c85cb))
+
 ## [1.4.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.3.1...v1.4.0) (2026-12-26)
 
 ### ✨ New Features
