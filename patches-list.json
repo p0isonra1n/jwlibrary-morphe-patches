@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "Android Auto support",
@@ -48,6 +48,59 @@
           "key": "keepPlayingWhenSwiped",
           "title": "Keep playing when app is swiped away",
           "description": "Prevents Android from stopping JW Library's audio service when the app is swiped away from Recents while connected to Android Auto.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom branding",
+      "description": "Updates JW Library's display name to \"JW Library Morphe\" and adds a Morphe badge to the adaptive launcher icon.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.jw.jwlibrary.mobile",
+          "name": "JW Library",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#5B3C88",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "15.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Display name shown in the launcher, App Info, and Android Auto. Leave blank to keep the original name.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "JW Library Morphe",
+          "values": null
+        },
+        {
+          "key": "changeIcon",
+          "title": "Add Morphe badge to app icon",
+          "description": "Adds a Morphe badge underneath the JW Library logo in the adaptive launcher icon.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,

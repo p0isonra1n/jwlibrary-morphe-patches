@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.1.1...v1.2.0) (2026-12-26)
+
+### ✨ New Features
+
+* add Custom branding patch for Morphe display name and icon ([71f0736](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/71f0736bae7d663b5774550f686a1e3c4f63016e))
+
 ## [1.1.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-26)
 
 ### 🐛 Bug Fixes
