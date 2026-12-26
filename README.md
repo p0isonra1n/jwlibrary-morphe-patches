@@ -22,6 +22,14 @@ Adds a **Meetings** section to JW Library's native **Settings** screen and displ
 - **Automatic Schedule Calculation**: Calculates start times for Opening Song & Prayer, Opening Comments, Treasures From God's Word (including 1 min counsel after Bible Reading), Apply Yourself to the Field Ministry (including 1 min counsel after each student part), Middle Song, Living as Christians parts, Congregation Bible Study, Concluding Comments, and Closing Song & Prayer.
 - **Live Updates**: Changing the start time or toggling the setting updates any open meeting workbook immediately.
 
+### 3. Custom branding
+Updates JW Library's display name and adaptive launcher icon so the patched app is clearly identified as Morphe:
+- **Display Name**: Sets the app name in the launcher, App Info, and Android Auto to **JW Library Morphe** (customizable).
+- **Launcher Icon**: Shifts the JW Library mark slightly upward and adds a teal **MORPHE** pill badge inside the adaptive icon safe zone.
+- **Options**:
+  - `appName` (default: `"JW Library Morphe"`) — Custom display name (leave blank to keep the original name).
+  - `changeIcon` (default: `true`) — Add the Morphe badge to the adaptive launcher icon.
+
 ## Building Locally
 
 ```bash

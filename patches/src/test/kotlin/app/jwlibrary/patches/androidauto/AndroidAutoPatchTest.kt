@@ -35,6 +35,12 @@ class AndroidAutoPatchTest {
         val meetingPatch = patches.firstOrNull { it.name == "Meeting part start times" }
         assertNotNull(meetingPatch, "Expected 'Meeting part start times' patch in bundle")
         assertEquals("org.jw.jwlibrary.mobile", meetingPatch.compatibility?.firstOrNull()?.packageName)
+
+        val brandingPatch = patches.firstOrNull { it.name == "Custom branding" }
+        assertNotNull(brandingPatch, "Expected 'Custom branding' patch in bundle")
+        assertEquals("org.jw.jwlibrary.mobile", brandingPatch.compatibility?.firstOrNull()?.packageName)
+        assertTrue("appName" in brandingPatch.options)
+        assertTrue("changeIcon" in brandingPatch.options)
     }
 
     @Test
