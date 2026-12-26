@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T09:57:18",
-  "description": "## [1.6.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.5.4...v1.6.0) (2026-12-26)\n\n### ✨ New Features\n\n* add Bible audio browsing and streaming to Android Auto ([4acb1b7](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/4acb1b7d7be9facdfe2b0879be0727273c41642f))",
-  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.6.0/patches-1.6.0.mpp",
+  "created_at": "2026-12-26T10:08:05",
+  "description": "## [1.6.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* start Treasures 6 minutes after meeting start (5 min opening song & prayer + 1 min comments) ([313d4b6](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/313d4b6a8ae4c6e7cd042fc8ffebec62375dd246))",
+  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.6.1/patches-1.6.1.mpp",
   "signature_download_url": "",
-  "version": "1.6.0"
+  "version": "1.6.1"
 }
