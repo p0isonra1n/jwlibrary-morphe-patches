@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T06:13:59",
-  "description": "## [1.4.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.3.1...v1.4.0) (2026-12-26)\n\n### ✨ New Features\n\n* add online media browsing and HTTPS streaming to Android Auto ([4767fc9](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/4767fc9033484d8a2b828fe362c6034e500a165f))",
-  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "created_at": "2026-12-26T09:10:38",
+  "description": "## [1.5.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-26)\n\n### ✨ New Features\n\n* add Cloud sync (Google Drive) patch with 3-way merge ([be1688b](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/be1688bb2b00a993b3a1717f4e35c52aa95c85cb))",
+  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
   "signature_download_url": "",
-  "version": "1.4.0"
+  "version": "1.5.0"
 }
