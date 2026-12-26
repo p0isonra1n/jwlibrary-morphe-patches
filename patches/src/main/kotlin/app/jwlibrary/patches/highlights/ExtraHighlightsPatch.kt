@@ -160,27 +160,18 @@ val extraHighlightsPatch = patch(
             """.trimIndent()
         }
 
-        // 5. Hook _set_user_mark_menu_to_highlight_or_selection(boolean) to toggle row2 visibility.
-        insertBeforeAllReturnVoid(LibraryContextMenuSetModeFingerprint.method) { idx ->
+        // 5. Hook positionSelectionMenu() at index 0 to sync row2 visibility & selection rings
+        // right before the popup measures itself (avoids goto-to-return bypasses in branchy methods).
+        LibraryContextMenuPositionFingerprint.method.addInstructions(
+            0,
             buildExtractGuidAndCallSmali(
                 getSelectedUserMarkSmali = getSelectedUserMarkSmali,
                 getGuidSmali = getGuidSmali,
-                labelSuffix = "mode_$idx",
+                labelSuffix = "pos",
                 callInstruction =
-                    "invoke-static { p0, t0 }, $EXTRA_HIGHLIGHT_MENU_HELPER_CLASS->updateExtraRowVisibility(Landroid/widget/FrameLayout;Ljava/lang/String;)V",
-            )
-        }
-
-        // 6. Hook _mark_selected_highlight() to show the selection ring on active extra colors.
-        insertBeforeAllReturnVoid(LibraryContextMenuMarkSelectedFingerprint.method) { idx ->
-            buildExtractGuidAndCallSmali(
-                getSelectedUserMarkSmali = getSelectedUserMarkSmali,
-                getGuidSmali = getGuidSmali,
-                labelSuffix = "mark_$idx",
-                callInstruction =
-                    "invoke-static { p0, t0 }, $EXTRA_HIGHLIGHT_MENU_HELPER_CLASS->markSelectedHighlight(Landroid/widget/FrameLayout;Ljava/lang/String;)V",
-            )
-        }
+                    "invoke-static { p0, t0 }, $EXTRA_HIGHLIGHT_MENU_HELPER_CLASS->onBeforePositionMenu(Landroid/widget/FrameLayout;Ljava/lang/String;)V",
+            ),
+        )
 
         // 7. Hook setUserMarkColor(int) to clear extra color when user picks one of the original 6.
         LibraryContextMenuSetUserMarkColorFingerprint.method.addInstructions(

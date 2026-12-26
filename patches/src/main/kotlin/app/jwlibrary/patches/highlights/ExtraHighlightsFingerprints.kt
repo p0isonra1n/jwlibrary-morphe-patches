@@ -35,21 +35,12 @@ internal object LibraryContextMenuOnFinishInflateFingerprint : Fingerprint(
 )
 
 /**
- * Matches LibraryContextMenu._set_user_mark_menu_to_highlight_or_selection(boolean).
+ * Matches LibraryContextMenu.positionSelectionMenu(), which is always called immediately
+ * after updating menu mode and selection state, right before measuring the popup card.
  */
-internal object LibraryContextMenuSetModeFingerprint : Fingerprint(
+internal object LibraryContextMenuPositionFingerprint : Fingerprint(
     definingClass = LIBRARY_CONTEXT_MENU_CLASS,
-    name = "_set_user_mark_menu_to_highlight_or_selection",
-    returnType = "V",
-    parameters = listOf("Z"),
-)
-
-/**
- * Matches LibraryContextMenu._mark_selected_highlight().
- */
-internal object LibraryContextMenuMarkSelectedFingerprint : Fingerprint(
-    definingClass = LIBRARY_CONTEXT_MENU_CLASS,
-    name = "_mark_selected_highlight",
+    name = "positionSelectionMenu",
     returnType = "V",
     parameters = emptyList(),
 )

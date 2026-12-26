@@ -147,34 +147,29 @@ public final class ExtraHighlightMenuHelper {
     }
 
     /**
-     * Hook called at the end of LibraryContextMenu._set_user_mark_menu_to_highlight_or_selection(boolean).
+     * Hook called at the very start of LibraryContextMenu.positionSelectionMenu() so row2
+     * visibility and active-color selection rings are always synced right before the popup
+     * measures and positions itself.
      */
-    public static void updateExtraRowVisibility(FrameLayout menu, String selectedGuid) {
+    public static void onBeforePositionMenu(FrameLayout menu, String selectedGuid) {
         if (menu == null) {
             return;
         }
         MenuState state = MENU_STATES.get(menu);
-        if (state == null || state.extraRow == null) {
+        if (state == null) {
             return;
         }
         state.currentGuid = selectedGuid;
-        boolean showExtra = state.firstNativeSwatch != null
-            && state.firstNativeSwatch.getVisibility() == View.VISIBLE;
-        state.extraRow.setVisibility(showExtra ? View.VISIBLE : View.GONE);
-    }
 
-    /**
-     * Hook called at the end of LibraryContextMenu._mark_selected_highlight().
-     */
-    public static void markSelectedHighlight(FrameLayout menu, String selectedGuid) {
-        if (menu == null) {
+        if (state.extraRow != null) {
+            boolean showExtra = state.firstNativeSwatch != null
+                && state.firstNativeSwatch.getVisibility() == View.VISIBLE;
+            state.extraRow.setVisibility(showExtra ? View.VISIBLE : View.GONE);
+        }
+
+        if (state.swatches == null) {
             return;
         }
-        MenuState state = MENU_STATES.get(menu);
-        if (state == null || state.swatches == null) {
-            return;
-        }
-        state.currentGuid = selectedGuid;
 
         Context ctx = menu.getContext();
         int activeExtraColor = ExtraHighlightStore.getColor(ctx, selectedGuid);
