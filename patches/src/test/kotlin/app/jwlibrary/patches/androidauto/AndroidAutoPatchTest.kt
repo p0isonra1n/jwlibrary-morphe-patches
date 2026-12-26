@@ -23,14 +23,18 @@ class AndroidAutoPatchTest {
         assertTrue(bundleFile.isFile, "Expected built patch bundle at $bundleFile")
 
         val patches = loadPatchesFromJar(setOf(bundleFile))
-        val patch = patches.firstOrNull { it.name == "Android Auto support" }
-        assertNotNull(patch, "Expected 'Android Auto support' patch in bundle")
+        val autoPatch = patches.firstOrNull { it.name == "Android Auto support" }
+        assertNotNull(autoPatch, "Expected 'Android Auto support' patch in bundle")
 
-        val compat = patch.compatibility?.firstOrNull()
+        val compat = autoPatch.compatibility?.firstOrNull()
         assertNotNull(compat, "Expected JW Library compatibility entry")
         assertEquals("org.jw.jwlibrary.mobile", compat.packageName)
-        assertTrue("includeVideoAudioInPlaylists" in patch.options)
-        assertTrue("keepPlayingWhenSwiped" in patch.options)
+        assertTrue("includeVideoAudioInPlaylists" in autoPatch.options)
+        assertTrue("keepPlayingWhenSwiped" in autoPatch.options)
+
+        val meetingPatch = patches.firstOrNull { it.name == "Meeting part start times" }
+        assertNotNull(meetingPatch, "Expected 'Meeting part start times' patch in bundle")
+        assertEquals("org.jw.jwlibrary.mobile", meetingPatch.compatibility?.firstOrNull()?.packageName)
     }
 
     @Test

@@ -1,20 +1,26 @@
-# JW Library Android Auto Patches
+# JW Library Morphe Patches
 
-Custom [Morphe](https://morphe.software/) patch project that adds native **Android Auto** media browsing and playback support to **JW Library** (`org.jw.jwlibrary.mobile`).
+Custom [Morphe](https://morphe.software/) patch project for **JW Library** (`org.jw.jwlibrary.mobile`).
 
-## Features
+## Patches Included
 
-- **Native Android Auto Media App** (`<uses name="media" />`): Works safely while driving and parked on Android 8.0+.
-- **4-Tab Car Browsing Interface**:
-  - **Playlists** — Browse and play your JW Library playlists (from `Userdata/userData.db`) in order or shuffled, including audio-only playback of downloaded playlist videos (talks, dramas, Morning Worship) and trim offsets.
-  - **Library** — Browse all downloaded audio grouped by publication (Bible audio in canonical book/chapter order, Watchtower, Awake!, Meeting Workbook, books, and brochures).
-  - **Music** — Quick access to downloaded Kingdom songs, Original Songs, and Kingdom Melodies with 1-tap Shuffle All Music.
-  - **Recent** — Recently played tracks, playback resumption on car reconnect, and Play/Shuffle All Downloaded Audio.
-- **Live Sync with Phone Playback**: Hooks JW Library's native `AudioService` so any audio started on your phone (including streaming audio) mirrors immediately to Android Auto with title, artist, artwork, queue, and steering-wheel/head-unit controls.
-- **Voice Search**: Supports Android Auto / Google Assistant `onPlayFromSearch` across playlists, publications, and track titles.
-- **Patch Options**:
+### 1. Android Auto support
+Adds native **Android Auto** media browsing and playback support to JW Library:
+- **4-Tab Car Browsing Interface**: **Playlists**, **Library**, **Music**, and **Recent** (with playback resumption).
+- **Live Sync with Phone Playback**: Hooks JW Library's native `AudioService` so audio started on your phone mirrors to Android Auto with metadata, artwork, and head-unit controls.
+- **Voice Search**: Supports Android Auto / Google Assistant `onPlayFromSearch`.
+- **Options**:
   - `includeVideoAudioInPlaylists` (default: `true`) — Allow audio-only playback of downloaded videos in your playlists.
-  - `keepPlayingWhenSwiped` (default: `true`) — Prevent Android from stopping `AudioService` when JW Library is swiped away from Recents.
+  - `keepPlayingWhenSwiped` (default: `true`) — Keep audio playing if JW Library is swiped away from Recents.
+
+### 2. Meeting part start times
+Adds a **Meetings** section to JW Library's native **Settings** screen and displays scheduled start times next to every part in the **Christian Life and Ministry** meeting workbook:
+- **Settings → Meetings**:
+  - **Show meeting part start times** toggle (on by default).
+  - **Midweek meeting start time** picker (default `7:00 PM`, respects 12/24-hour device format).
+  - **Weekend meeting start time** picker (default `10:00 AM`).
+- **Automatic Schedule Calculation**: Calculates start times for Opening Song & Prayer, Opening Comments, Treasures From God's Word (including 1 min counsel after Bible Reading), Apply Yourself to the Field Ministry (including 1 min counsel after each student part), Middle Song, Living as Christians parts, Congregation Bible Study, Concluding Comments, and Closing Song & Prayer.
+- **Live Updates**: Changing the start time or toggling the setting updates any open meeting workbook immediately.
 
 ## Building Locally
 
@@ -25,16 +31,13 @@ Custom [Morphe](https://morphe.software/) patch project that adds native **Andro
 
 The compiled Morphe patch bundle is written to `patches/build/libs/patches-*.mpp`.
 
-## Applying the Patch
+## Applying the Patches
 
-1. Build the `.mpp` bundle (or publish a release on GitHub and add the repository as a custom Patch Source in Morphe Manager).
-2. Patch **JW Library** (`org.jw.jwlibrary.mobile`, tested on **15.10**) with **Morphe Manager** or **Morphe Desktop**.
-3. Install the patched APK on your Android device.
-4. Enable sideloaded apps in Android Auto:
-   - Open **Android Auto** settings on your phone.
-   - Scroll to **Version** and tap it **10 times** to unlock Developer Mode.
-   - Tap the **⋮** menu → **Developer settings** → enable **Unknown sources**.
-   - Reconnect to Android Auto.
+1. In **Morphe Manager**, add this repository as a remote Patch Source:
+   `https://github.com/p0isonra1n/jwlibrary-morphe-patches`
+   (or quick-add: https://morphe.software/add-source?github=p0isonra1n/jwlibrary-morphe-patches)
+2. Select **JW Library** (`org.jw.jwlibrary.mobile`, tested on **15.10**), patch, and install.
+3. For Android Auto, enable **Unknown sources** in **Android Auto Developer Settings** (Android Auto settings → tap **Version** 10× → **⋮** → **Developer settings** → **Unknown sources**).
 
 ## License
 

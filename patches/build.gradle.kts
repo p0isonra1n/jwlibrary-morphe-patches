@@ -14,8 +14,8 @@ group = "app.jwlibrary"
 
 patches {
     about {
-        name = "JW Library Android Auto Patches"
-        description = "Morphe patches adding native Android Auto media browsing and playback support to JW Library"
+        name = "JW Library Patches"
+        description = "Morphe patches for JW Library (Android Auto media support and Christian Life and Ministry meeting part start times)"
         source = "https://github.com/p0isonra1n/jwlibrary-morphe-patches"
         author = "p0isonra1n"
         contact = "na"
