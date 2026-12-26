@@ -45,6 +45,10 @@ class AndroidAutoPatchTest {
         val highlightsPatch = patches.firstOrNull { it.name == "Extra highlight colors" }
         assertNotNull(highlightsPatch, "Expected 'Extra highlight colors' patch in bundle")
         assertEquals("org.jw.jwlibrary.mobile", highlightsPatch.compatibility?.firstOrNull()?.packageName)
+
+        val cloudSyncPatch = patches.firstOrNull { it.name == "Cloud sync (Google Drive)" }
+        assertNotNull(cloudSyncPatch, "Expected 'Cloud sync (Google Drive)' patch in bundle")
+        assertEquals("org.jw.jwlibrary.mobile", cloudSyncPatch.compatibility?.firstOrNull()?.packageName)
     }
 
     @Test

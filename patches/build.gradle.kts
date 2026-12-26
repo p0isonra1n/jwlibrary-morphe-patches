@@ -15,7 +15,7 @@ group = "app.jwlibrary"
 patches {
     about {
         name = "JW Library Patches"
-        description = "Morphe patches for JW Library (Android Auto media support, meeting part start times, extra highlight colors, and Morphe branding)"
+        description = "Morphe patches for JW Library (Android Auto streaming, meeting part start times, extra highlight colors, Google Drive cloud sync, and Morphe branding)"
         source = "https://github.com/p0isonra1n/jwlibrary-morphe-patches"
         author = "p0isonra1n"
         contact = "na"

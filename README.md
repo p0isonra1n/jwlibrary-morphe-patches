@@ -37,6 +37,14 @@ Adds 6 additional highlight colors (**Red**, **Teal**, **Cyan**, **Lime**, **Ind
 - **Primary & Study Panes**: Renders custom highlights in both the main reading pane and the Study Pane, including blended overlaps with search results and text selections.
 - **100% Backup-Safe**: Stores a closest built-in color index (`1–6`) in JW Library's SQLite database and persists the extended color mapping by `UserMarkGuid`, so `.jwlibrary` backups remain fully compatible with unpatched devices.
 
+### 5. Cloud sync (Google Drive)
+Adds automatic multi-device 3-way merge syncing via a shared Google Drive file (using Android's built-in Storage Access Framework — zero Google Cloud OAuth setup required):
+- **Settings → Cloud Sync**:
+  - **Google Drive sync file**: Create a new `jwlibrary-morphe-sync.json` file on Google Drive on your first device, then link that same file on your other devices.
+  - **Sync now**: Trigger an immediate 3-way merge anytime.
+  - **Auto-sync on app open**: Automatically merges changes in the background when opening or returning to JW Library.
+- **True 3-Way Merge**: Merges **Notes** (Last-Write-Wins by `LastModified`), **Highlights** (`UserMark` + `BlockRange`), **Extra Highlight Colors**, **Tags**, **Favorites**, **Bookmarks**, and **Study Input Fields** across multiple devices — including deletions via tombstones without resurrecting removed items.
+
 ## Building Locally
 
 ```bash
