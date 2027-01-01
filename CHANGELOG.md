@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.6.1...v1.7.0) (2027-01-01)
+
+### ✨ New Features
+
+* add full support for JW Library 26.12.1 (Tauri architecture) across all patches ([521dd33](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/521dd3387a7cd5555e8493a8aa1d9041e06ad424))
+
 ## [1.6.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-26)
 
 ### 🐛 Bug Fixes

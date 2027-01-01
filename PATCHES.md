@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.1** (`main`) · **5 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.7.0** (`main`) · **5 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## JW Library (org.jw.jwlibrary.mobile)
 
-**Supported versions:** `15.10`
+**Supported versions:** `26.12.1` `15.10`
 
 | Patch | Details |
 |---|---|
