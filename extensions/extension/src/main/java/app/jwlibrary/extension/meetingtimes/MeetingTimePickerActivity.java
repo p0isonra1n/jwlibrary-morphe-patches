@@ -49,6 +49,7 @@ public final class MeetingTimePickerActivity extends Activity {
                     }
                     MeetingTimesSettingsHelper.refreshPreferenceSummaries(this);
                     MeetingTimesWebBridge.refreshActiveWebView(this);
+                    app.jwlibrary.extension.tauri.TauriWebBridge.refreshWebView(this);
 
                     String formatted = MeetingTimesPreferences.formatTime(this, hourOfDay, minute);
                     String label = isWeekend ? "Weekend" : "Midweek";

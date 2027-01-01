@@ -6,12 +6,18 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.patch.resourceFile
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private const val DEFAULT_APP_NAME = "JW Library Morphe"
-private const val ORIGINAL_APP_LABEL_REF = "@string/jw_library"
+private val ORIGINAL_APP_LABEL_REFS = setOf(
+    "@string/jw_library",
+    "@string/app_name",
+    "@string/main_activity_title",
+)
 private const val LAUNCHER_FOREGROUND_PATH = "res/drawable/ic_launcher_foreground.xml"
+private const val ADAPTIVE_ICON_PATH = "res/mipmap-anydpi/ic_launcher.xml"
 
 // Pill badge positioned inside the 66x66 adaptive icon safe zone (center at 54,54; radius 33).
 private const val BADGE_PILL_PATH_DATA =
@@ -68,8 +74,62 @@ val customBrandingPatch = patch(
         }
 
         if (changeIconOption != false) {
-            document(LAUNCHER_FOREGROUND_PATH).use { doc ->
-                patchLauncherIconForeground(doc)
+            val legacyForeground = runCatching { resourceFile(LAUNCHER_FOREGROUND_PATH, true) }.getOrNull()
+            if (legacyForeground != null && legacyForeground.isFile) {
+                document(LAUNCHER_FOREGROUND_PATH).use { doc ->
+                    patchLauncherIconForeground(doc)
+                }
+            } else {
+                // JW Library 26.12.1+ uses bitmap mipmap foregrounds referenced by mipmap-anydpi/ic_launcher.xml.
+                resourceFile("res/drawable/ic_morphe_badge_overlay.xml", false).apply {
+                    parentFile?.mkdirs()
+                    writeText(
+                        """
+                        <?xml version="1.0" encoding="utf-8"?>
+                        <vector xmlns:android="http://schemas.android.com/apk/res/android"
+                            android:width="108dp"
+                            android:height="108dp"
+                            android:viewportWidth="108"
+                            android:viewportHeight="108">
+                            <path
+                                android:fillColor="#00AFAE"
+                                android:strokeColor="#4DFFFFFF"
+                                android:strokeWidth="0.6"
+                                android:pathData="$BADGE_PILL_PATH_DATA" />
+                            <path
+                                android:fillColor="#00000000"
+                                android:strokeColor="#FFFFFF"
+                                android:strokeWidth="1.05"
+                                android:strokeLineCap="round"
+                                android:strokeLineJoin="round"
+                                android:pathData="$BADGE_TEXT_PATH_DATA" />
+                        </vector>
+                        """.trimIndent() + "\n"
+                    )
+                }
+
+                resourceFile("res/drawable/ic_launcher_foreground_morphe.xml", false).apply {
+                    parentFile?.mkdirs()
+                    writeText(
+                        """
+                        <?xml version="1.0" encoding="utf-8"?>
+                        <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+                            <item
+                                android:drawable="@mipmap/ic_launcher_foreground"
+                                android:bottom="6dp" />
+                            <item android:drawable="@drawable/ic_morphe_badge_overlay" />
+                        </layer-list>
+                        """.trimIndent() + "\n"
+                    )
+                }
+
+                document(ADAPTIVE_ICON_PATH).use { doc ->
+                    val foregrounds = doc.getElementsByTagName("foreground")
+                    if (foregrounds.length > 0) {
+                        val fg = foregrounds.item(0) as? Element
+                        fg?.setAttribute("android:drawable", "@drawable/ic_launcher_foreground_morphe")
+                    }
+                }
             }
         }
     }
@@ -85,7 +145,7 @@ private fun patchAppLabels(doc: Document, appName: String) {
         val nodes = application.getElementsByTagName(tag)
         for (i in 0 until nodes.length) {
             val el = nodes.item(i) as? Element ?: continue
-            if (el.getAttribute("android:label") == ORIGINAL_APP_LABEL_REF) {
+            if (el.getAttribute("android:label") in ORIGINAL_APP_LABEL_REFS) {
                 el.setAttribute("android:label", appName)
             }
         }

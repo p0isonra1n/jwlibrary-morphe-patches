@@ -159,6 +159,7 @@ public final class CloudSyncManager {
                     if (result.localChanged) {
                         UserDataSnapshot.applyToLocal(appCtx, dbFile, result.merged);
                         triggerUserdataReload();
+                        app.jwlibrary.extension.tauri.TauriWebBridge.notifyDataChanged();
                     }
 
                     // 6. Write merged snapshot back to Google Drive / SAF URI if remote needs updating.
@@ -182,6 +183,7 @@ public final class CloudSyncManager {
                     }
                     CloudSyncPreferences.recordSyncResult(appCtx, System.currentTimeMillis(), status);
                     CloudSyncSettingsHelper.refreshSummaries(appCtx);
+                    app.jwlibrary.extension.tauri.TauriWebBridge.refreshWebView(appCtx);
 
                     if (!userInitiated && result.pulledCount > 0) {
                         final String toastMsg = "Cloud Sync: pulled " + result.pulledCount
@@ -216,6 +218,7 @@ public final class CloudSyncManager {
     ) {
         CloudSyncPreferences.recordSyncResult(appCtx, CloudSyncPreferences.getLastSyncTimeMs(appCtx), message);
         CloudSyncSettingsHelper.refreshSummaries(appCtx);
+        app.jwlibrary.extension.tauri.TauriWebBridge.refreshWebView(appCtx);
         notifyCallback(callback, false, message, 0, 0);
     }
 
@@ -236,6 +239,18 @@ public final class CloudSyncManager {
     }
 
     public static File findUserDataDb(Context context) {
+        // 1. JW Library 26.12.1+ (Tauri): <dataDir>/user-data/<profile>/user_data.db or <dataDir>/user-data/user_data.db
+        try {
+            File tauriDb = findTauriUserDataDb(context.getDataDir());
+            if (tauriDb != null) return tauriDb;
+        } catch (Throwable ignored) {
+        }
+        try {
+            File tauriDb = findTauriUserDataDb(context.getFilesDir());
+            if (tauriDb != null) return tauriDb;
+        } catch (Throwable ignored) {
+        }
+        // 2. JW Library 15.x (legacy): <dataDir>/Userdata/userData.db
         try {
             File dataDir = context.getDataDir();
             if (dataDir != null) {
@@ -251,6 +266,24 @@ public final class CloudSyncManager {
                 if (f.isFile()) return f;
             }
         } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static File findTauriUserDataDb(File baseDir) {
+        if (baseDir == null || !baseDir.isDirectory()) return null;
+        File userDataDir = new File(baseDir, "user-data");
+        if (!userDataDir.isDirectory()) return null;
+        File direct = new File(userDataDir, "user_data.db");
+        if (direct.isFile()) return direct;
+        File[] children = userDataDir.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                if (child.isDirectory()) {
+                    File nested = new File(child, "user_data.db");
+                    if (nested.isFile()) return nested;
+                }
+            }
         }
         return null;
     }

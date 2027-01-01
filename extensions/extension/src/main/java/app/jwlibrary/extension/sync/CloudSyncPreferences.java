@@ -92,6 +92,16 @@ public final class CloudSyncPreferences {
         return prefs(context).getBoolean(KEY_AUTO_SYNC, true);
     }
 
+    public static void setAutoSyncEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_AUTO_SYNC, enabled).apply();
+        try {
+            SharedPreferences def = context.getApplicationContext()
+                    .getSharedPreferences(context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
+            def.edit().putBoolean(KEY_AUTO_SYNC, enabled).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static long getLastSyncTimeMs(Context context) {
         return prefs(context).getLong(KEY_LAST_SYNC_MS, 0L);
     }

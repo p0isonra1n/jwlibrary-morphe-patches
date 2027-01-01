@@ -1116,6 +1116,10 @@ public final class JwAutoRepository {
     }
 
     private static File findUserDataDb(Context context) {
+        File tauriDb = app.jwlibrary.extension.sync.CloudSyncManager.findUserDataDb(context);
+        if (tauriDb != null && tauriDb.isFile()) {
+            return tauriDb;
+        }
         File dataDir = context.getDataDir();
         File primary = new File(new File(dataDir, "Userdata"), "userData.db");
         if (primary.isFile()) {

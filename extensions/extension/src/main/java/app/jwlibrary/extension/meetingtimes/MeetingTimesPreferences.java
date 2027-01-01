@@ -40,6 +40,10 @@ public final class MeetingTimesPreferences {
         return getPrefs(context).getBoolean(KEY_ENABLED, true);
     }
 
+    public static void setEnabled(Context context, boolean enabled) {
+        getPrefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
+    }
+
     public static int getMidweekHour(Context context) {
         return clampHour(getPrefs(context).getInt(KEY_MIDWEEK_HOUR, DEFAULT_MIDWEEK_HOUR));
     }

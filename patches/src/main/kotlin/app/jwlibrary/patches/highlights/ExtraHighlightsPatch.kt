@@ -1,8 +1,13 @@
 package app.jwlibrary.patches.highlights
 
 import app.jwlibrary.patches.shared.Constants.COMPATIBILITY_JW_LIBRARY
+import app.jwlibrary.patches.shared.TAURI_BRIDGE_CLASS
+import app.jwlibrary.patches.shared.TAURI_WEBVIEW_CLASS
+import app.jwlibrary.patches.shared.TauriExtraHighlightsFlagFingerprint
+import app.jwlibrary.patches.shared.TauriWebViewOnPageFinishedFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -113,6 +118,23 @@ val extraHighlightsPatch = patch(
     extendWith("extensions/jwlibrary-androidauto.mpe")
 
     execute {
+        if (classDefByOrNull(TAURI_WEBVIEW_CLASS) != null) {
+            TauriExtraHighlightsFlagFingerprint.method.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+            )
+            TauriWebViewOnPageFinishedFingerprint.method.addInstructions(
+                0,
+                """
+                    invoke-static { p1, p2 }, $TAURI_BRIDGE_CLASS->onPageFinished(Landroid/webkit/WebView;Ljava/lang/String;)V
+                """.trimIndent(),
+            )
+            return@execute
+        }
+
         // 1. Patch PrimaryPane.bundle.js and StudyPane.bundle.js to register CSS & color resolution.
         for (bundlePath in WEBAPP_BUNDLES) {
             val file = resourceFile(bundlePath, true)

@@ -1,10 +1,12 @@
 package app.jwlibrary.patches.androidauto
 
 import app.jwlibrary.patches.shared.Constants.COMPATIBILITY_JW_LIBRARY
+import app.jwlibrary.patches.shared.TAURI_WEBVIEW_CLASS
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
@@ -47,6 +49,8 @@ val androidAutoSupportPatch = patch(
     )
 
     execute {
+        val isTauri = classDefByOrNull(TAURI_WEBVIEW_CLASS) != null
+
         // 1. Add Android Auto media descriptor XML resource.
         resourceFile("res/xml/automotive_app_desc.xml", false).apply {
             parentFile?.mkdirs()
@@ -62,8 +66,9 @@ val androidAutoSupportPatch = patch(
 
         // 2. Patch AndroidManifest.xml to declare Android Auto media support and register our MediaBrowserService.
         val keepPlayingWhenSwiped = keepPlayingWhenSwipedOption != false
+        val carIconRef = if (isTauri) "@mipmap/ic_launcher" else "@drawable/jw_notification"
         document("AndroidManifest.xml").use { doc ->
-            patchManifest(doc, keepPlayingWhenSwiped)
+            patchManifest(doc, keepPlayingWhenSwiped, carIconRef)
         }
 
         // 3. Configure extension option for video audio inside playlists.
@@ -76,55 +81,57 @@ val androidAutoSupportPatch = patch(
             """.trimIndent(),
         )
 
-        // 4. Resolve MediaSessionCompat$Token -> platform Object token getter dynamically (R8-safe).
-        val tokenClass = classDefBy(MEDIA_SESSION_TOKEN_CLASS)
-        val getPlatformTokenMethod = tokenClass.methods.firstOrNull { method ->
-            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
-                (method.accessFlags and AccessFlags.CONSTRUCTOR.value) == 0 &&
-                method.parameters.isEmpty() &&
-                method.returnType == "Ljava/lang/Object;"
-        } ?: throw PatchException("Could not find platform token getter on $MEDIA_SESSION_TOKEN_CLASS")
-        val getPlatformTokenSmali =
-            "${getPlatformTokenMethod.definingClass}->${getPlatformTokenMethod.name}()${getPlatformTokenMethod.returnType}"
+        if (!isTauri) {
+            // 4. Resolve MediaSessionCompat$Token -> platform Object token getter dynamically (R8-safe).
+            val tokenClass = classDefBy(MEDIA_SESSION_TOKEN_CLASS)
+            val getPlatformTokenMethod = tokenClass.methods.firstOrNull { method ->
+                (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                    (method.accessFlags and AccessFlags.CONSTRUCTOR.value) == 0 &&
+                    method.parameters.isEmpty() &&
+                    method.returnType == "Ljava/lang/Object;"
+            } ?: throw PatchException("Could not find platform token getter on $MEDIA_SESSION_TOKEN_CLASS")
+            val getPlatformTokenSmali =
+                "${getPlatformTokenMethod.definingClass}->${getPlatformTokenMethod.name}()${getPlatformTokenMethod.returnType}"
 
-        // 5. Hook AudioService session attachment so phone-started audio mirrors to Android Auto.
-        val attachMatches = AudioServiceAttachSessionFingerprint.instructionMatches
-        val mediaSessionFieldRef = attachMatches[0].fieldReference
-        val getSessionTokenMethodRef = attachMatches[1].methodReference
+            // 5. Hook AudioService session attachment so phone-started audio mirrors to Android Auto.
+            val attachMatches = AudioServiceAttachSessionFingerprint.instructionMatches
+            val mediaSessionFieldRef = attachMatches[0].fieldReference
+            val getSessionTokenMethodRef = attachMatches[1].methodReference
 
-        val mediaSessionFieldSmali =
-            "${mediaSessionFieldRef.definingClass}->${mediaSessionFieldRef.name}:${mediaSessionFieldRef.type}"
-        val getSessionTokenSmali =
-            "${getSessionTokenMethodRef.definingClass}->${getSessionTokenMethodRef.name}()${getSessionTokenMethodRef.returnType}"
+            val mediaSessionFieldSmali =
+                "${mediaSessionFieldRef.definingClass}->${mediaSessionFieldRef.name}:${mediaSessionFieldRef.type}"
+            val getSessionTokenSmali =
+                "${getSessionTokenMethodRef.definingClass}->${getSessionTokenMethodRef.name}()${getSessionTokenMethodRef.returnType}"
 
-        val attachInsertIndex = attachMatches[1].index
-        AudioServiceAttachSessionFingerprint.method.addInstructions(
-            attachInsertIndex,
-            """
-                iget-object t0, p0, $mediaSessionFieldSmali
-                if-eqz t0, :jw_auto_skip_ready
-                invoke-virtual { t0 }, $getSessionTokenSmali
-                move-result-object t0
-                if-eqz t0, :jw_auto_skip_ready
-                invoke-virtual { t0 }, $getPlatformTokenSmali
-                move-result-object t0
-                invoke-static { p0, t0 }, $EXTENSION_BRIDGE_CLASS->onAppSessionReady(Landroid/content/Context;Ljava/lang/Object;)V
-                :jw_auto_skip_ready
-                nop
-            """.trimIndent(),
-        )
+            val attachInsertIndex = attachMatches[1].index
+            AudioServiceAttachSessionFingerprint.method.addInstructions(
+                attachInsertIndex,
+                """
+                    iget-object t0, p0, $mediaSessionFieldSmali
+                    if-eqz t0, :jw_auto_skip_ready
+                    invoke-virtual { t0 }, $getSessionTokenSmali
+                    move-result-object t0
+                    if-eqz t0, :jw_auto_skip_ready
+                    invoke-virtual { t0 }, $getPlatformTokenSmali
+                    move-result-object t0
+                    invoke-static { p0, t0 }, $EXTENSION_BRIDGE_CLASS->onAppSessionReady(Landroid/content/Context;Ljava/lang/Object;)V
+                    :jw_auto_skip_ready
+                    nop
+                """.trimIndent(),
+            )
 
-        // 6. Hook AudioService session teardown so Android Auto detaches cleanly when phone playback stops.
-        AudioServiceReleaseSessionFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static { p1 }, $EXTENSION_BRIDGE_CLASS->onAppSessionReleased(Z)V
-            """.trimIndent(),
-        )
+            // 6. Hook AudioService session teardown so Android Auto detaches cleanly when phone playback stops.
+            AudioServiceReleaseSessionFingerprint.method.addInstructions(
+                0,
+                """
+                    invoke-static { p1 }, $EXTENSION_BRIDGE_CLASS->onAppSessionReleased(Z)V
+                """.trimIndent(),
+            )
+        }
     }
 }
 
-private fun patchManifest(doc: Document, keepPlayingWhenSwiped: Boolean) {
+private fun patchManifest(doc: Document, keepPlayingWhenSwiped: Boolean, carIconRef: String) {
     val application = doc.getElementsByTagName("application").item(0) as? Element
         ?: throw PatchException("AndroidManifest.xml is missing <application>")
 
@@ -141,7 +148,7 @@ private fun patchManifest(doc: Document, keepPlayingWhenSwiped: Boolean) {
         doc = doc,
         parent = application,
         name = CAR_ICON_METADATA_NAME,
-        resource = "@drawable/jw_notification",
+        resource = carIconRef,
     )
 
     // Update JW Library's native AudioService:

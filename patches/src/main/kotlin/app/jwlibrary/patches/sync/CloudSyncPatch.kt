@@ -1,9 +1,15 @@
 package app.jwlibrary.patches.sync
 
 import app.jwlibrary.patches.shared.Constants.COMPATIBILITY_JW_LIBRARY
+import app.jwlibrary.patches.shared.TAURI_BRIDGE_CLASS
+import app.jwlibrary.patches.shared.TAURI_WEBVIEW_CLASS
+import app.jwlibrary.patches.shared.TauriCloudSyncFlagFingerprint
+import app.jwlibrary.patches.shared.TauriMainActivityOnResumeFingerprint
+import app.jwlibrary.patches.shared.TauriWebViewOnPageFinishedFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -35,6 +41,29 @@ val cloudSyncPatch = patch(
         // 1. Register CloudSyncActivity in AndroidManifest.xml.
         document("AndroidManifest.xml").use { doc ->
             registerCloudSyncActivity(doc)
+        }
+
+        if (classDefByOrNull(TAURI_WEBVIEW_CLASS) != null) {
+            TauriCloudSyncFlagFingerprint.method.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+            )
+            TauriWebViewOnPageFinishedFingerprint.method.addInstructions(
+                0,
+                """
+                    invoke-static { p1, p2 }, $TAURI_BRIDGE_CLASS->onPageFinished(Landroid/webkit/WebView;Ljava/lang/String;)V
+                """.trimIndent(),
+            )
+            TauriMainActivityOnResumeFingerprint.method.addInstructions(
+                0,
+                """
+                    invoke-static { p0 }, $CLOUD_SYNC_MANAGER_CLASS->onAppResumed(Landroid/content/Context;)V
+                """.trimIndent(),
+            )
+            return@execute
         }
 
         // 2. Add CLOUD SYNC category to res/xml/preferences.xml.

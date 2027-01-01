@@ -1,9 +1,14 @@
 package app.jwlibrary.patches.meetingtimes
 
 import app.jwlibrary.patches.shared.Constants.COMPATIBILITY_JW_LIBRARY
+import app.jwlibrary.patches.shared.TAURI_BRIDGE_CLASS
+import app.jwlibrary.patches.shared.TAURI_WEBVIEW_CLASS
+import app.jwlibrary.patches.shared.TauriMeetingTimesFlagFingerprint
+import app.jwlibrary.patches.shared.TauriWebViewOnPageFinishedFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -34,6 +39,23 @@ val meetingTimesPatch = patch(
         // 1. Register MeetingTimePickerActivity in AndroidManifest.xml.
         document("AndroidManifest.xml").use { doc ->
             registerPickerActivity(doc)
+        }
+
+        if (classDefByOrNull(TAURI_WEBVIEW_CLASS) != null) {
+            TauriMeetingTimesFlagFingerprint.method.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+            )
+            TauriWebViewOnPageFinishedFingerprint.method.addInstructions(
+                0,
+                """
+                    invoke-static { p1, p2 }, $TAURI_BRIDGE_CLASS->onPageFinished(Landroid/webkit/WebView;Ljava/lang/String;)V
+                """.trimIndent(),
+            )
+            return@execute
         }
 
         // 2. Add the Meetings preference category to res/xml/preferences.xml.
