@@ -1,3 +1,9 @@
+## [1.10.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.9.0...v1.10.0) (2027-01-02)
+
+### ✨ New Features
+
+* add toggle for classic purple Bible book tiles ([262fb54](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/262fb544300ccaf11d9d6da2edf74056b305f2d2))
+
 ## [1.9.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.4...v1.9.0) (2027-01-02)
 
 ### ✨ New Features
