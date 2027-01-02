@@ -1,3 +1,9 @@
+## [1.8.2](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.1...v1.8.2) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* attach MorpheTauriBridge before RustWebView.loadUrl and make JsApi public so Settings clicks work ([782e2a8](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/782e2a8bb4ac535aa97a2c6b8a6c98ba8eff80d4))
+
 ## [1.8.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.0...v1.8.1) (2027-01-02)
 
 ### 🐛 Bug Fixes
