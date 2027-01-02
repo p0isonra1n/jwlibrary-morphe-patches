@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T04:22:16",
-  "description": "## [1.8.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.0...v1.8.1) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* prevent MainActivity VerifyError crash on launch caused by R8 p0 register reuse in onPause ([3ad541b](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/3ad541be822c5c391551276f5df4767bc11ebc51))",
-  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.8.1/patches-1.8.1.mpp",
+  "created_at": "2027-01-02T04:30:01",
+  "description": "## [1.8.2](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.1...v1.8.2) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* attach MorpheTauriBridge before RustWebView.loadUrl and make JsApi public so Settings clicks work ([782e2a8](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/782e2a8bb4ac535aa97a2c6b8a6c98ba8eff80d4))",
+  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.8.2/patches-1.8.2.mpp",
   "signature_download_url": "",
-  "version": "1.8.1"
+  "version": "1.8.2"
 }
