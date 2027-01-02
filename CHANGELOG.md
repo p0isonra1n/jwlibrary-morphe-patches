@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.4...v1.9.0) (2027-01-02)
+
+### ✨ New Features
+
+* add option to dock bottom study pane on the right side and improve 26.12.1 meeting time detection ([8552c49](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/8552c49a0a6b0c7e967f2c712eaae9f74fe344b0))
+
 ## [1.8.4](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.3...v1.8.4) (2027-01-02)
 
 ### 🐛 Bug Fixes
