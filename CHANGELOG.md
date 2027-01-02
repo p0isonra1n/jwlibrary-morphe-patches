@@ -1,3 +1,9 @@
+## [1.8.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.0...v1.8.1) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* prevent MainActivity VerifyError crash on launch caused by R8 p0 register reuse in onPause ([3ad541b](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/3ad541be822c5c391551276f5df4767bc11ebc51))
+
 ## [1.8.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.7.0...v1.8.0) (2027-01-02)
 
 ### ✨ New Features
