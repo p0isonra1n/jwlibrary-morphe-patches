@@ -1,3 +1,9 @@
+## [1.11.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.10.1...v1.11.0) (2027-01-02)
+
+### ✨ New Features
+
+* add video audio-only browsing and playback in Android Auto ([ff88e79](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/ff88e79fb9115d4aba3839e191d4ecc3a0e925d2))
+
 ## [1.10.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.10.0...v1.10.1) (2027-01-02)
 
 ### 🐛 Bug Fixes
