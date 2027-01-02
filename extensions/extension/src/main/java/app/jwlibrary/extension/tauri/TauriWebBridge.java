@@ -222,6 +222,7 @@ public final class TauriWebBridge {
             obj.put("fontFamily", ReadingPreferences.getFontFamily(ctx));
             obj.put("lineSpacing", ReadingPreferences.getLineSpacing(ctx));
             obj.put("pageMargins", ReadingPreferences.getPageMargins(ctx));
+            obj.put("rightStudyPane", ReadingPreferences.isRightStudyPane(ctx));
 
             // Bible reading tracker summary
             obj.put("bibleTrackerSummary", BibleReadingStore.getSummaryText(ctx));
@@ -299,6 +300,12 @@ public final class TauriWebBridge {
         @JavascriptInterface
         public void setOledBlack(boolean enabled) {
             ReadingPreferences.setOledBlack(appContext, enabled);
+            refreshWebView(appContext);
+        }
+
+        @JavascriptInterface
+        public void setRightStudyPane(boolean enabled) {
+            ReadingPreferences.setRightStudyPane(appContext, enabled);
             refreshWebView(appContext);
         }
 
@@ -507,6 +514,14 @@ public final class TauriWebBridge {
                 + "      var mg = cfg.pageMargins || 'default';\n"
                 + "      if (mg === 'narrow') css.push('article, #article, .jwac { padding-inline: 10px !important; }');\n"
                 + "      else if (mg === 'wide') css.push('article, #article, .jwac { padding-inline: 36px !important; }');\n"
+                + "      if (cfg.rightStudyPane) {\n"
+                + "        css.push('.cc-bottomPane-pane { top: var(--cc-safeArea--top, 0px) !important; bottom: 0 !important; left: auto !important; right: 0 !important; width: var(--morphe-right-pane-width, 52vw) !important; min-width: 0 !important; max-width: 85vw !important; height: auto !important; max-height: none !important; border-radius: 12px 0 0 12px !important; border-top: none !important; border-inline-start: 1px solid var(--cc-bottomPane-borderColor, rgba(128,128,128,0.28)) !important; box-shadow: -4px 0 16px rgba(0,0,0,0.16) !important; }');\n"
+                + "        css.push('.cc-bottomPane-enter-from, .cc-bottomPane-leave-to { transform: translateX(100%) !important; }');\n"
+                + "        css.push('.cc-bottomPane-header { cursor: default !important; }');\n"
+                + "        css.push('html.morphe-right-pane-open .tabsLayout-pane-routedStage { width: calc(100% - var(--morphe-right-pane-width, 52vw)) !important; max-width: calc(100% - var(--morphe-right-pane-width, 52vw)) !important; }');\n"
+                + "        css.push('.morphe-right-pane-resizer { position: absolute; top: 0; bottom: 0; left: 0; width: 10px; cursor: ew-resize; touch-action: none; z-index: 20; }');\n"
+                + "        css.push('.morphe-right-pane-resizer::after { content: \"\"; position: absolute; top: 50%; left: 3px; width: 3px; height: 36px; transform: translateY(-50%); border-radius: 2px; background: rgba(128,128,128,0.45); }');\n"
+                + "      }\n"
                 + "    }\n"
                 + "    var el = document.getElementById(DYNAMIC_STYLE_ID);\n"
                 + "    if (!el) {\n"
@@ -515,6 +530,39 @@ public final class TauriWebBridge {
                 + "      (document.head || document.documentElement).appendChild(el);\n"
                 + "    }\n"
                 + "    el.textContent = css.join('\\n');\n"
+                + "  }\n"
+                + "\n"
+                + "  function syncRightStudyPane() {\n"
+                + "    var cfg = window.__morpheTauriCfg;\n"
+                + "    var enabled = !!(cfg && cfg.readingPatch && cfg.rightStudyPane);\n"
+                + "    var pane = enabled ? document.querySelector('.cc-bottomPane-pane') : null;\n"
+                + "    var open = !!(pane && pane.offsetParent !== null && pane.getBoundingClientRect().width > 0);\n"
+                + "    if (document.documentElement) {\n"
+                + "      document.documentElement.classList.toggle('morphe-right-pane-open', open);\n"
+                + "    }\n"
+                + "    if (!open || !pane) return;\n"
+                + "    if (!pane.querySelector('.morphe-right-pane-resizer')) {\n"
+                + "      var handle = document.createElement('div');\n"
+                + "      handle.className = 'morphe-right-pane-resizer';\n"
+                + "      handle.addEventListener('pointerdown', function(ev) {\n"
+                + "        ev.stopPropagation(); ev.preventDefault();\n"
+                + "        var onMove = function(me) {\n"
+                + "          var vw = window.innerWidth || 360;\n"
+                + "          var pct = Math.round(((vw - me.clientX) / vw) * 100);\n"
+                + "          pct = Math.max(35, Math.min(82, pct));\n"
+                + "          document.documentElement.style.setProperty('--morphe-right-pane-width', pct + 'vw');\n"
+                + "        };\n"
+                + "        var onUp = function() {\n"
+                + "          window.removeEventListener('pointermove', onMove, true);\n"
+                + "          window.removeEventListener('pointerup', onUp, true);\n"
+                + "          window.removeEventListener('pointercancel', onUp, true);\n"
+                + "        };\n"
+                + "        window.addEventListener('pointermove', onMove, true);\n"
+                + "        window.addEventListener('pointerup', onUp, true);\n"
+                + "        window.addEventListener('pointercancel', onUp, true);\n"
+                + "      });\n"
+                + "      pane.appendChild(handle);\n"
+                + "    }\n"
                 + "  }\n"
                 + "\n"
                 + "  // --- #1 & #2) Meeting Part Start Times + Live 'NOW' Timer ---\n"
@@ -610,22 +658,26 @@ public final class TauriWebBridge {
                 + "    var cfg = window.__morpheTauriCfg;\n"
                 + "    clearBadges();\n"
                 + "    if (!cfg || !cfg.meetingTimesPatch || !cfg.meetingTimesEnabled) return;\n"
-                + "    var containers = document.querySelectorAll('article, #article');\n"
+                + "    var containers = document.querySelectorAll('article, #article, .jwac');\n"
                 + "    if (!containers.length) containers = [document.body];\n"
                 + "    var nowM = nowMinutesOfDay();\n"
                 + "    for (var cIdx = 0; cIdx < containers.length; cIdx++) {\n"
                 + "      var container = containers[cIdx];\n"
                 + "      if (!container) continue;\n"
+                + "      if (container.closest && container.closest('.cc-bottomPane-pane')) continue;\n"
                 + "      var nodes = container.querySelectorAll('h2, h3');\n"
                 + "      if (!nodes || nodes.length < 4) continue;\n"
-                + "      var numberedCount = 0, musicCount = 0;\n"
+                + "      var numberedCount = 0, musicCount = 0, durationCount = 0;\n"
                 + "      for (var k = 0; k < nodes.length; k++) {\n"
                 + "        if (nodes[k].tagName === 'H3') {\n"
-                + "          if (isNumberedPart(nodes[k])) numberedCount++;\n"
+                + "          if (isNumberedPart(nodes[k])) {\n"
+                + "            numberedCount++;\n"
+                + "            if (findDurationForHeading(nodes[k]) !== null) durationCount++;\n"
+                + "          }\n"
                 + "          if (isMusicHeading(nodes[k])) musicCount++;\n"
                 + "        }\n"
                 + "      }\n"
-                + "      if (numberedCount < 3 || musicCount < 1) continue;\n"
+                + "      if (numberedCount < 3 || (musicCount < 1 && durationCount < 3)) continue;\n"
                 + "      var secScan = 0, lastTreasuresPart = null;\n"
                 + "      for (var s = 0; s < nodes.length; s++) {\n"
                 + "        if (nodes[s].tagName === 'H2') secScan = detectSection(nodes[s], secScan);\n"
@@ -762,6 +814,9 @@ public final class TauriWebBridge {
                 + "      var rh = document.createElement('div'); rh.className = 'morphe-settings-heading'; rh.textContent = 'Reading, Highlights & Media (Morphe)';\n"
                 + "      rsec.appendChild(rh);\n"
                 + "      if (cfg.readingPatch) {\n"
+                + "        rsec.appendChild(makeRow('Dock study pane on the right', 'Open the Reference / Study pane on the right side like JW Library 15.x', function() {\n"
+                + "          if (window.MorpheTauriBridge) window.MorpheTauriBridge.setRightStudyPane(!cfg.rightStudyPane);\n"
+                + "        }, !!cfg.rightStudyPane));\n"
                 + "        rsec.appendChild(makeRow('OLED pure-black dark mode', 'Use true #000000 background when dark theme is active', function() {\n"
                 + "          if (window.MorpheTauriBridge) window.MorpheTauriBridge.setOledBlack(!cfg.oledBlack);\n"
                 + "        }, !!cfg.oledBlack));\n"
@@ -952,6 +1007,7 @@ public final class TauriWebBridge {
                 + "    try {\n"
                 + "      ensureBaseStyle();\n"
                 + "      updateDynamicStyle();\n"
+                + "      syncRightStudyPane();\n"
                 + "      applyMeetingTimes();\n"
                 + "      injectSettingsUi();\n"
                 + "      applyExtraHighlights();\n"
@@ -981,7 +1037,7 @@ public final class TauriWebBridge {
                 + "    function isOwnNode(n) {\n"
                 + "      if (!n || n.nodeType !== 1) return true;\n"
                 + "      if (n.id === 'morphe-settings-root') return true;\n"
-                + "      if (n.classList && (n.classList.contains(BADGE_CLASS) || n.classList.contains('morphe-extra-swatches'))) return true;\n"
+                + "      if (n.classList && (n.classList.contains(BADGE_CLASS) || n.classList.contains('morphe-extra-swatches') || n.classList.contains('morphe-right-pane-resizer'))) return true;\n"
                 + "      return false;\n"
                 + "    }\n"
                 + "    var obs = new MutationObserver(function(mutations) {\n"

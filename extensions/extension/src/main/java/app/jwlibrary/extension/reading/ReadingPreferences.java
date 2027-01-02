@@ -14,6 +14,7 @@ public final class ReadingPreferences {
     private static final String KEY_FONT_FAMILY = "font_family";
     private static final String KEY_LINE_SPACING = "line_spacing";
     private static final String KEY_PAGE_MARGINS = "page_margins";
+    private static final String KEY_RIGHT_STUDY_PANE = "right_study_pane";
 
     public static final String FONT_DEFAULT = "default";
     public static final String FONT_SERIF = "serif";
@@ -66,5 +67,13 @@ public final class ReadingPreferences {
 
     public static void setPageMargins(Context context, String margins) {
         prefs(context).edit().putString(KEY_PAGE_MARGINS, margins != null ? margins : MARGINS_DEFAULT).apply();
+    }
+
+    public static boolean isRightStudyPane(Context context) {
+        return prefs(context).getBoolean(KEY_RIGHT_STUDY_PANE, false);
+    }
+
+    public static void setRightStudyPane(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_RIGHT_STUDY_PANE, enabled).apply();
     }
 }
