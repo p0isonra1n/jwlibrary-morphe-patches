@@ -11,6 +11,8 @@ public final class ExtraHighlightPalette {
 
     public static final int FIRST_EXTRA_COLOR_ID = 7;
     public static final int LAST_EXTRA_COLOR_ID = 12;
+    public static final int FIRST_UNDERLINE_COLOR_ID = 13;
+    public static final int LAST_UNDERLINE_COLOR_ID = 18;
 
     public static final class ColorSpec {
         public final int id;
@@ -46,16 +48,25 @@ public final class ExtraHighlightPalette {
         new ColorSpec(12, "Brown", "brown", 5, 0xFFC29B7B, 0xFFA37A5B),
     };
 
+    public static final String[] DEFAULT_CUSTOM_HEX = new String[] {
+        "#E54D4D", "#2DB4A8", "#26C6DA", "#A8D636", "#6C7DD6", "#A68062"
+    };
+
     private ExtraHighlightPalette() {
     }
 
     public static boolean isExtraColor(int colorId) {
-        return colorId >= FIRST_EXTRA_COLOR_ID && colorId <= LAST_EXTRA_COLOR_ID;
+        return colorId >= FIRST_EXTRA_COLOR_ID && colorId <= LAST_UNDERLINE_COLOR_ID;
+    }
+
+    public static boolean isUnderlineColor(int colorId) {
+        return colorId >= FIRST_UNDERLINE_COLOR_ID && colorId <= LAST_UNDERLINE_COLOR_ID;
     }
 
     public static ColorSpec findById(int colorId) {
+        int lookup = isUnderlineColor(colorId) ? (colorId - 6) : colorId;
         for (ColorSpec spec : EXTRA_COLORS) {
-            if (spec.id == colorId) {
+            if (spec.id == lookup) {
                 return spec;
             }
         }

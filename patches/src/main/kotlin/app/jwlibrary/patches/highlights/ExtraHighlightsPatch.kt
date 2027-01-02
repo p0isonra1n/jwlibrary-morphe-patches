@@ -5,13 +5,17 @@ import app.jwlibrary.patches.shared.TAURI_BRIDGE_CLASS
 import app.jwlibrary.patches.shared.TAURI_WEBVIEW_CLASS
 import app.jwlibrary.patches.shared.TauriExtraHighlightsFlagFingerprint
 import app.jwlibrary.patches.shared.TauriWebViewOnPageFinishedFingerprint
+import app.jwlibrary.patches.shared.registerTranslucentActivity
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
+
+private const val CUSTOM_PALETTE_ACTIVITY_NAME = "app.jwlibrary.extension.highlights.CustomPaletteActivity"
 
 private val WEBAPP_BUNDLES = listOf(
     "assets/webapp/PrimaryPane.bundle.js",
@@ -108,8 +112,8 @@ private const val MORPHE_HIGHLIGHT_JS_HELPER = """
 @Suppress("unused")
 val extraHighlightsPatch = patch(
     name = "Extra highlight colors",
-    description = "Adds 6 additional highlight colors (Red, Teal, Cyan, Lime, Indigo, Brown) to " +
-        "JW Library's text highlight picker for 12 total colors in both light and dark modes, " +
+    description = "Adds 6 additional customizable highlight colors (Red, Teal, Cyan, Lime, Indigo, Brown) " +
+        "and colored underline styles to JW Library's highlight picker in both light and dark modes, " +
         "while keeping .jwlibrary backups 100% compatible with unpatched devices.",
     default = true,
 ) {
@@ -118,6 +122,10 @@ val extraHighlightsPatch = patch(
     extendWith("extensions/jwlibrary-androidauto.mpe")
 
     execute {
+        document("AndroidManifest.xml").use { doc ->
+            registerTranslucentActivity(doc, CUSTOM_PALETTE_ACTIVITY_NAME)
+        }
+
         if (classDefByOrNull(TAURI_WEBVIEW_CLASS) != null) {
             TauriExtraHighlightsFlagFingerprint.method.addInstructions(
                 0,

@@ -182,4 +182,51 @@ public final class ExtraHighlightStore {
         }
         return json.toString();
     }
+
+    public static String getCustomHex(Context context, int colorId) {
+        if (colorId < ExtraHighlightPalette.FIRST_EXTRA_COLOR_ID
+                || colorId > ExtraHighlightPalette.LAST_EXTRA_COLOR_ID) {
+            return "#E54D4D";
+        }
+        String fallback = ExtraHighlightPalette.DEFAULT_CUSTOM_HEX[colorId - ExtraHighlightPalette.FIRST_EXTRA_COLOR_ID];
+        SharedPreferences p = prefs(context);
+        if (p == null) return fallback;
+        String stored = p.getString("palette_hex_" + colorId, fallback);
+        return (stored != null && stored.matches("^#[0-9A-Fa-f]{6}$")) ? stored : fallback;
+    }
+
+    public static void setCustomHex(Context context, int colorId, String hex) {
+        if (colorId < ExtraHighlightPalette.FIRST_EXTRA_COLOR_ID
+                || colorId > ExtraHighlightPalette.LAST_EXTRA_COLOR_ID) {
+            return;
+        }
+        if (hex == null || !hex.trim().matches("^#[0-9A-Fa-f]{6}$")) {
+            return;
+        }
+        SharedPreferences p = prefs(context);
+        if (p != null) {
+            p.edit().putString("palette_hex_" + colorId, hex.trim().toUpperCase()).apply();
+        }
+    }
+
+    public static void resetCustomPalette(Context context) {
+        SharedPreferences p = prefs(context);
+        if (p == null) return;
+        SharedPreferences.Editor ed = p.edit();
+        for (int id = ExtraHighlightPalette.FIRST_EXTRA_COLOR_ID; id <= ExtraHighlightPalette.LAST_EXTRA_COLOR_ID; id++) {
+            ed.remove("palette_hex_" + id);
+        }
+        ed.apply();
+    }
+
+    public static JSONObject exportCustomPaletteJson(Context context) {
+        JSONObject obj = new JSONObject();
+        try {
+            for (int id = ExtraHighlightPalette.FIRST_EXTRA_COLOR_ID; id <= ExtraHighlightPalette.LAST_EXTRA_COLOR_ID; id++) {
+                obj.put(String.valueOf(id), getCustomHex(context, id));
+            }
+        } catch (Throwable ignored) {
+        }
+        return obj;
+    }
 }

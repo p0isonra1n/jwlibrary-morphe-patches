@@ -48,6 +48,7 @@ public final class UserDataSnapshot {
     public final Map<String, JSONObject> inputFields = new LinkedHashMap<>();
     public final Map<String, JSONObject> extraColors = new LinkedHashMap<>();
     public final Map<String, String> tombstones = new LinkedHashMap<>();
+    public JSONObject bibleReading = null;
 
     public static final class MergeResult {
         public final UserDataSnapshot merged;
@@ -100,6 +101,9 @@ public final class UserDataSnapshot {
         root.put("bookmarks", mapToJsonObject(bookmarks));
         root.put("inputFields", mapToJsonObject(inputFields));
         root.put("extraColors", mapToJsonObject(extraColors));
+        if (bibleReading != null) {
+            root.put("bibleReading", bibleReading);
+        }
 
         JSONObject tombObj = new JSONObject();
         for (Map.Entry<String, String> e : tombstones.entrySet()) {
@@ -123,6 +127,7 @@ public final class UserDataSnapshot {
             readObjectMap(root.optJSONObject("bookmarks"), snap.bookmarks);
             readObjectMap(root.optJSONObject("inputFields"), snap.inputFields);
             readObjectMap(root.optJSONObject("extraColors"), snap.extraColors);
+            snap.bibleReading = root.optJSONObject("bibleReading");
 
             JSONObject tombObj = root.optJSONObject("tombstones");
             if (tombObj != null) {
@@ -359,7 +364,7 @@ public final class UserDataSnapshot {
                 if (k != null && k.startsWith(EXTRA_COLORS_KEY_PREFIX) && entry.getValue() instanceof Integer) {
                     String guid = k.substring(EXTRA_COLORS_KEY_PREFIX.length());
                     int colorId = (Integer) entry.getValue();
-                    if (colorId >= 7 && colorId <= 12) {
+                    if (colorId >= 7 && colorId <= 18) {
                         JSONObject ec = new JSONObject();
                         ec.put("guid", guid);
                         ec.put("colorId", colorId);
@@ -367,6 +372,11 @@ public final class UserDataSnapshot {
                     }
                 }
             }
+        } catch (Throwable ignored) {
+        }
+
+        try {
+            snap.bibleReading = app.jwlibrary.extension.bibletracker.BibleReadingStore.exportJson(context);
         } catch (Throwable ignored) {
         }
 
@@ -467,12 +477,58 @@ public final class UserDataSnapshot {
         mergeCollection("if:", local.inputFields, remote.inputFields, baseline.inputFields, merged.inputFields, merged.tombstones, now, false, counts);
         mergeCollection("ec:", local.extraColors, remote.extraColors, baseline.extraColors, merged.extraColors, merged.tombstones, now, false, counts);
 
+        // Union Bible reading tracker chapters & streak.
+        merged.bibleReading = mergeBibleReadingJson(local.bibleReading, remote.bibleReading, counts);
+
         // Prune tombstones older than 90 days.
         pruneOldTombstones(merged.tombstones);
 
         boolean localChanged = counts[0] > 0;
         boolean remoteChanged = counts[1] > 0 || remote.isEmpty();
         return new MergeResult(merged, counts[0], counts[1], localChanged, remoteChanged);
+    }
+
+    private static JSONObject mergeBibleReadingJson(JSONObject localBr, JSONObject remoteBr, int[] counts) {
+        if (localBr == null && remoteBr == null) return null;
+        try {
+            java.util.Set<String> localSet = new java.util.LinkedHashSet<>();
+            java.util.Set<String> remoteSet = new java.util.LinkedHashSet<>();
+            if (localBr != null && localBr.optJSONArray("readChapters") != null) {
+                org.json.JSONArray a = localBr.optJSONArray("readChapters");
+                for (int i = 0; i < a.length(); i++) {
+                    String s = a.optString(i, "");
+                    if (!s.isEmpty()) localSet.add(s);
+                }
+            }
+            if (remoteBr != null && remoteBr.optJSONArray("readChapters") != null) {
+                org.json.JSONArray a = remoteBr.optJSONArray("readChapters");
+                for (int i = 0; i < a.length(); i++) {
+                    String s = a.optString(i, "");
+                    if (!s.isEmpty()) remoteSet.add(s);
+                }
+            }
+            java.util.Set<String> union = new java.util.LinkedHashSet<>(localSet);
+            union.addAll(remoteSet);
+            if (union.size() > localSet.size()) counts[0] += (union.size() - localSet.size());
+            if (union.size() > remoteSet.size()) counts[1] += (union.size() - remoteSet.size());
+
+            org.json.JSONArray arr = new org.json.JSONArray();
+            for (String s : union) arr.put(s);
+            String localYmd = localBr != null ? localBr.optString("lastReadYmd", "") : "";
+            String remoteYmd = remoteBr != null ? remoteBr.optString("lastReadYmd", "") : "";
+            int localStreak = localBr != null ? localBr.optInt("streakDays", 0) : 0;
+            int remoteStreak = remoteBr != null ? remoteBr.optInt("streakDays", 0) : 0;
+            String bestYmd = remoteYmd.compareTo(localYmd) > 0 ? remoteYmd : localYmd;
+            int bestStreak = Math.max(localStreak, remoteStreak);
+
+            JSONObject out = new JSONObject();
+            out.put("readChapters", arr);
+            out.put("streakDays", bestStreak);
+            out.put("lastReadYmd", bestYmd);
+            return out;
+        } catch (Throwable ignored) {
+            return localBr != null ? localBr : remoteBr;
+        }
     }
 
     private static void mergeCollection(
@@ -902,12 +958,19 @@ public final class UserDataSnapshot {
             }
             for (Map.Entry<String, JSONObject> e : merged.extraColors.entrySet()) {
                 int colorId = e.getValue().optInt("colorId", 0);
-                if (colorId >= 7 && colorId <= 12) {
+                if (colorId >= 7 && colorId <= 18) {
                     editor.putInt(EXTRA_COLORS_KEY_PREFIX + e.getKey(), colorId);
                 }
             }
             editor.apply();
         } catch (Throwable ignored) {
+        }
+
+        if (merged.bibleReading != null) {
+            try {
+                app.jwlibrary.extension.bibletracker.BibleReadingStore.mergeFromJson(context, merged.bibleReading);
+            } catch (Throwable ignored) {
+            }
         }
     }
 

@@ -49,6 +49,17 @@ class AndroidAutoPatchTest {
         val cloudSyncPatch = patches.firstOrNull { it.name == "Cloud sync (Google Drive)" }
         assertNotNull(cloudSyncPatch, "Expected 'Cloud sync (Google Drive)' patch in bundle")
         assertEquals("org.jw.jwlibrary.mobile", cloudSyncPatch.compatibility?.firstOrNull()?.packageName)
+
+        for (expectedName in listOf(
+            "Reading & display customization",
+            "Bible reading tracker",
+            "Export notes (Markdown / PDF)",
+            "Background audio for videos",
+        )) {
+            val p = patches.firstOrNull { it.name == expectedName }
+            assertNotNull(p, "Expected '$expectedName' patch in bundle")
+            assertEquals("org.jw.jwlibrary.mobile", p.compatibility?.firstOrNull()?.packageName)
+        }
     }
 
     @Test
