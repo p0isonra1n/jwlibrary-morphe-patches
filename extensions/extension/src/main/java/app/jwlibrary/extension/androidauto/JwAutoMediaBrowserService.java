@@ -53,6 +53,8 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
     private static final String FOLDER_BIBLE = "folder_bible";
     private static final String FOLDER_BIBLE_HEBREW = "folder_bible_hebrew";
     private static final String FOLDER_BIBLE_GREEK = "folder_bible_greek";
+    private static final String FOLDER_VIDEOS = "folder_videos";
+    private static final String FOLDER_DOWNLOADED_VIDEOS = "folder_downloaded_videos";
 
     private static final String PREFIX_PLAYLIST = "playlist:";
     private static final String PREFIX_PLAY_PLAYLIST = "play_playlist:";
@@ -67,6 +69,8 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
     private static final String ACTION_SHUFFLE_MUSIC = "action_shuffle_music";
     private static final String ACTION_SHUFFLE_ALL = "action_shuffle_all";
     private static final String ACTION_PLAY_ALL = "action_play_all";
+    private static final String ACTION_PLAY_ALL_VIDEOS = "action_play_all_videos";
+    private static final String ACTION_SHUFFLE_ALL_VIDEOS = "action_shuffle_all_videos";
     private static final String EMPTY_PLACEHOLDER = "jw_auto_empty";
 
     // Android Auto content style extras (standard Car Media constants)
@@ -365,9 +369,9 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
         if (ROOT_ID.equals(parentId)) {
             List<MediaBrowser.MediaItem> tabs = new ArrayList<>(4);
             tabs.add(createBrowsableItem(TAB_PLAYLISTS, "Playlists", "Your JW Library playlists"));
-            tabs.add(createBrowsableItem(TAB_LIBRARY, "Library", "Downloaded publications & Bible audio"));
+            tabs.add(createBrowsableItem(TAB_LIBRARY, "Library", "Bible, videos (audio) & publications"));
             tabs.add(createBrowsableItem(TAB_MUSIC, "Music", "Kingdom songs & original music"));
-            tabs.add(createBrowsableItem(TAB_RECENT, "Recent", "Recently played & all audio"));
+            tabs.add(createBrowsableItem(TAB_RECENT, "Recent", "Recently played & latest releases"));
             return tabs;
         }
 
@@ -423,6 +427,7 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
         if (TAB_LIBRARY.equals(parentId)) {
             List<MediaBrowser.MediaItem> items = new ArrayList<>();
             items.add(createBrowsableItem(FOLDER_BIBLE, "Bible (Audio)", "66 books • Stream or offline"));
+            items.add(createBrowsableItem(FOLDER_VIDEOS, "Videos (Audio Only)", "JW Broadcasting, Morning Worship & downloaded videos"));
 
             List<JwAutoRepository.AudioCollection> downloaded = JwAutoRepository.loadAudioCollections(this);
             JwAutoOnlineCatalog.OnlineCategory audioRoot =
@@ -442,10 +447,69 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
                 return items;
             }
 
-            // Offline fallback: show locally downloaded audio collections directly alongside Bible
+            // Offline fallback: show locally downloaded audio collections directly alongside Bible & Videos
             for (JwAutoRepository.AudioCollection c : downloaded) {
                 String countText = c.tracks.size() == 1 ? "1 track" : (c.tracks.size() + " tracks");
                 items.add(createBrowsableItem(PREFIX_COLLECTION + c.id, c.title, countText));
+            }
+            return items;
+        }
+
+        if (FOLDER_VIDEOS.equals(parentId)) {
+            List<MediaBrowser.MediaItem> items = new ArrayList<>();
+            List<JwAutoTrack> downloadedVideos = JwAutoRepository.loadAllDownloadedVideos(this);
+            JwAutoOnlineCatalog.OnlineCategory videoRoot =
+                    JwAutoOnlineCatalog.fetchCategory(this, JwAutoOnlineCatalog.ROOT_VIDEO_KEY);
+
+            if (videoRoot != null && (!videoRoot.subcategories.isEmpty() || !videoRoot.tracks.isEmpty())) {
+                if (!downloadedVideos.isEmpty()) {
+                    String countText = downloadedVideos.size() == 1
+                            ? "1 downloaded video"
+                            : (downloadedVideos.size() + " downloaded videos");
+                    items.add(createBrowsableItem(FOLDER_DOWNLOADED_VIDEOS, "Downloaded Videos", countText));
+                }
+                for (JwAutoOnlineCatalog.OnlineCategory sub : videoRoot.subcategories) {
+                    items.add(createBrowsableItem(PREFIX_ONLINE_CATEGORY + sub.key, sub.name, describeOnlineCategory(sub)));
+                }
+                for (JwAutoTrack track : videoRoot.tracks) {
+                    items.add(createPlayableItem(track));
+                }
+                return items;
+            }
+
+            // Offline fallback: show locally downloaded videos directly
+            if (!downloadedVideos.isEmpty()) {
+                if (downloadedVideos.size() > 1) {
+                    items.add(createPlayableActionItem(ACTION_PLAY_ALL_VIDEOS, "Play All Downloaded Videos", downloadedVideos.size() + " videos"));
+                    items.add(createPlayableActionItem(ACTION_SHUFFLE_ALL_VIDEOS, "Shuffle Downloaded Videos", downloadedVideos.size() + " videos"));
+                }
+                for (JwAutoTrack track : downloadedVideos) {
+                    items.add(createPlayableItem(track));
+                }
+                return items;
+            }
+
+            return Collections.singletonList(createInfoItem(
+                    "No videos available",
+                    "Connect to the internet or download videos in JW Library"
+            ));
+        }
+
+        if (FOLDER_DOWNLOADED_VIDEOS.equals(parentId)) {
+            List<JwAutoTrack> downloadedVideos = JwAutoRepository.loadAllDownloadedVideos(this);
+            if (downloadedVideos.isEmpty()) {
+                return Collections.singletonList(createInfoItem(
+                        "No downloaded videos",
+                        "Download videos in JW Library for offline audio playback"
+                ));
+            }
+            List<MediaBrowser.MediaItem> items = new ArrayList<>(downloadedVideos.size() + 2);
+            if (downloadedVideos.size() > 1) {
+                items.add(createPlayableActionItem(ACTION_PLAY_ALL_VIDEOS, "Play All", downloadedVideos.size() + " videos"));
+                items.add(createPlayableActionItem(ACTION_SHUFFLE_ALL_VIDEOS, "Shuffle", downloadedVideos.size() + " videos"));
+            }
+            for (JwAutoTrack track : downloadedVideos) {
+                items.add(createPlayableItem(track));
             }
             return items;
         }
@@ -601,7 +665,7 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
 
         if (TAB_RECENT.equals(parentId)) {
             List<MediaBrowser.MediaItem> items = new ArrayList<>();
-            items.add(createBrowsableItem(FOLDER_LATEST_ONLINE, "Latest Audio", "Stream newest releases"));
+            items.add(createBrowsableItem(FOLDER_LATEST_ONLINE, "Latest Audio & Videos", "Stream newest audio & video releases"));
             List<JwAutoTrack> all = JwAutoRepository.loadAllDownloadedAudio(this);
             if (!all.isEmpty()) {
                 items.add(createPlayableActionItem(ACTION_SHUFFLE_ALL, "Shuffle Downloaded Audio", all.size() + " tracks"));
@@ -751,6 +815,19 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
             return;
         }
 
+        if (ACTION_PLAY_ALL_VIDEOS.equals(mediaId)) {
+            List<JwAutoTrack> videos = JwAutoRepository.loadAllDownloadedVideos(this);
+            localPlayer.playQueue(videos, 0, "Downloaded Videos (Audio)", -1L);
+            return;
+        }
+
+        if (ACTION_SHUFFLE_ALL_VIDEOS.equals(mediaId)) {
+            List<JwAutoTrack> videos = new ArrayList<>(JwAutoRepository.loadAllDownloadedVideos(this));
+            Collections.shuffle(videos);
+            localPlayer.playQueue(videos, 0, "Downloaded Videos (Audio)", -1L);
+            return;
+        }
+
         if (mediaId.startsWith("playlist_item:")) {
             String[] parts = mediaId.split(":");
             if (parts.length >= 3) {
@@ -778,6 +855,12 @@ public final class JwAutoMediaBrowserService extends MediaBrowserService impleme
         List<JwAutoTrack> onlineQueue = JwAutoOnlineCatalog.findCachedQueueForTrack(target.mediaId);
         if (onlineQueue != null && !onlineQueue.isEmpty()) {
             return onlineQueue;
+        }
+        if (target.mediaId.startsWith("video:")) {
+            List<JwAutoTrack> videos = JwAutoRepository.loadAllDownloadedVideos(this);
+            if (!videos.isEmpty()) {
+                return videos;
+            }
         }
         if (target.mediaId.startsWith("playlist_item:")) {
             String[] parts = target.mediaId.split(":");

@@ -523,6 +523,93 @@ public final class JwAutoRepository {
     }
 
     /**
+     * Loads all locally downloaded videos from media_collections.db so Android Auto
+     * can play their audio tracks offline.
+     */
+    public static List<JwAutoTrack> loadAllDownloadedVideos(Context context) {
+        List<JwAutoTrack> tracks = new ArrayList<>();
+        File mediaDbFile = context.getDatabasePath("media_collections.db");
+        SQLiteDatabase db = openReadOnly(mediaDbFile);
+        if (db == null) {
+            return tracks;
+        }
+
+        Map<String, String> pubTitles = loadPublicationTitles(context);
+        String sql = "SELECT "
+                + "v.VideoId, "
+                + "v.Title, "
+                + "v.Duration, "
+                + "v.FilePath, "
+                + "m.KeySymbol, "
+                + "m.DocumentId, "
+                + "m.MEPSLanguage, "
+                + "m.IssueTagNumber, "
+                + "m.Track, "
+                + "m.BookNumber "
+                + "FROM Video AS v "
+                + "INNER JOIN MediaKey AS m ON v.MediaKeyId = m.MediaKeyId";
+
+        try (Cursor c = db.rawQuery(sql, null)) {
+            int videoIdIdx = c.getColumnIndex("VideoId");
+            int titleIdx = c.getColumnIndex("Title");
+            int durationIdx = c.getColumnIndex("Duration");
+            int pathIdx = c.getColumnIndex("FilePath");
+            int symbolIdx = c.getColumnIndex("KeySymbol");
+            int docIdx = c.getColumnIndex("DocumentId");
+            int langIdx = c.getColumnIndex("MEPSLanguage");
+            int issueIdx = c.getColumnIndex("IssueTagNumber");
+            int trackIdx = c.getColumnIndex("Track");
+            int bookIdx = c.getColumnIndex("BookNumber");
+
+            while (c.moveToNext()) {
+                String filePath = getStringOrNull(c, pathIdx);
+                if (filePath == null || filePath.isEmpty() || !new File(filePath).isFile()) {
+                    continue;
+                }
+                long videoId = getLongOrZero(c, videoIdIdx);
+                String title = getStringOrNull(c, titleIdx);
+                double rawDuration = getDoubleOrZero(c, durationIdx);
+                long durationMs = normalizeDurationMs(rawDuration);
+                String keySymbol = getStringOrNull(c, symbolIdx);
+                int docId = getIntOrZero(c, docIdx);
+                int lang = getIntOrZero(c, langIdx);
+                int issue = getIntOrZero(c, issueIdx);
+                int trackNum = getIntOrZero(c, trackIdx);
+                int bookNum = getIntOrZero(c, bookIdx);
+
+                String albumTitle = (keySymbol != null && !keySymbol.trim().isEmpty())
+                        ? resolvePublicationTitle(pubTitles, keySymbol, issue, lang)
+                        : "Downloaded Videos";
+                String subtitle = albumTitle + " • Video Audio";
+
+                tracks.add(new JwAutoTrack(
+                        "video:" + videoId,
+                        title,
+                        subtitle,
+                        albumTitle,
+                        filePath,
+                        null,
+                        durationMs,
+                        0L,
+                        0L,
+                        keySymbol,
+                        trackNum,
+                        bookNum,
+                        docId,
+                        true
+                ));
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to query downloaded videos from media_collections.db", t);
+        } finally {
+            safeClose(db);
+        }
+
+        sortTracks(tracks);
+        return tracks;
+    }
+
+    /**
      * Returns locally downloaded Bible audio chapters for the given book number (1..66),
      * keyed by chapter/track number so Bible playback uses local files when available.
      */
@@ -561,6 +648,13 @@ public final class JwAutoRepository {
                         }
                     }
                 } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        if (mediaId.startsWith("video:")) {
+            for (JwAutoTrack t : loadAllDownloadedVideos(context)) {
+                if (mediaId.equals(t.mediaId)) {
+                    return t;
                 }
             }
         }
@@ -611,8 +705,17 @@ public final class JwAutoRepository {
             }
         }
 
-        // 3) Matching downloaded track titles / albums / subtitles
+        // 3) Matching downloaded audio & video track titles / albums / subtitles
         for (JwAutoTrack t : loadAllDownloadedAudio(context)) {
+            if (t.title.toLowerCase(Locale.ROOT).contains(q)
+                    || t.album.toLowerCase(Locale.ROOT).contains(q)
+                    || t.subtitle.toLowerCase(Locale.ROOT).contains(q)) {
+                if (seenIds.add(t.mediaId)) {
+                    matches.add(t);
+                }
+            }
+        }
+        for (JwAutoTrack t : loadAllDownloadedVideos(context)) {
             if (t.title.toLowerCase(Locale.ROOT).contains(q)
                     || t.album.toLowerCase(Locale.ROOT).contains(q)
                     || t.subtitle.toLowerCase(Locale.ROOT).contains(q)) {

@@ -37,6 +37,7 @@ public final class JwAutoOnlineCatalog {
     private static final String PUB_MEDIA_BASE = "https://app.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS";
 
     public static final String ROOT_AUDIO_KEY = "Audio";
+    public static final String ROOT_VIDEO_KEY = "VideoOnDemand";
     public static final String LATEST_KEY = "LatestAudioVideo";
 
     private static final long CACHE_TTL_MS = 15L * 60L * 1000L;
@@ -327,8 +328,137 @@ public final class JwAutoOnlineCatalog {
     }
 
     /**
-     * Resolves a single non-downloaded playlist item via GETPUBMEDIALINKS so user playlists
-     * work seamlessly in Android Auto even when items are not downloaded.
+     * Resolves playable video items (for audio-only car playback) via GETPUBMEDIALINKS MP4 format,
+     * picking the lowest-bitrate stream per track to save mobile data and buffer quickly.
+     */
+    public static List<JwAutoTrack> fetchPublicationVideoAudio(
+            Context context,
+            String pubSymbol,
+            int issueTagNumber,
+            int mepsLanguageId,
+            String fallbackAlbumTitle
+    ) {
+        if (pubSymbol == null || pubSymbol.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+        String sym = pubSymbol.trim();
+        String lang = resolveLanguageSymbolForMepsIndex(context, mepsLanguageId);
+        String cacheKey = "mp4:" + sym + ":" + issueTagNumber + ":" + lang;
+        CacheEntry<List<JwAutoTrack>> cached = PUB_MEDIA_CACHE.get(cacheKey);
+        if (cached != null && cached.isFresh()) {
+            return cached.value;
+        }
+
+        try {
+            StringBuilder url = new StringBuilder(PUB_MEDIA_BASE);
+            url.append("?output=json&fileformat=MP4&alllangs=0&txtCMSLang=")
+                    .append(URLEncoder.encode(lang, "UTF-8"))
+                    .append("&langwritten=")
+                    .append(URLEncoder.encode(lang, "UTF-8"))
+                    .append("&pub=")
+                    .append(URLEncoder.encode(sym, "UTF-8"));
+            if (issueTagNumber > 0) {
+                url.append("&issue=").append(issueTagNumber);
+            }
+
+            String body = httpGetString(url.toString());
+            if (body == null || body.isEmpty()) {
+                return cached != null ? cached.value : Collections.emptyList();
+            }
+
+            JSONObject root = new JSONObject(body);
+            String pubName = root.optString("pubName", "");
+            if (pubName.isEmpty()) {
+                pubName = fallbackAlbumTitle != null && !fallbackAlbumTitle.isEmpty() ? fallbackAlbumTitle : sym;
+            }
+            JSONObject filesObj = root.optJSONObject("files");
+            if (filesObj == null) return Collections.emptyList();
+            JSONObject langFiles = filesObj.optJSONObject(lang);
+            if (langFiles == null && filesObj.names() != null && filesObj.names().length() > 0) {
+                langFiles = filesObj.optJSONObject(filesObj.names().optString(0));
+            }
+            if (langFiles == null) return Collections.emptyList();
+            JSONArray mp4Array = langFiles.optJSONArray("MP4");
+            if (mp4Array == null || mp4Array.length() == 0) return Collections.emptyList();
+
+            // Deduplicate resolutions per (track, docid) keeping the lowest bitrate / smallest height.
+            Map<String, JSONObject> bestByKey = new LinkedHashMap<>();
+            Map<String, Integer> scoreByKey = new HashMap<>();
+            for (int i = 0; i < mp4Array.length(); i++) {
+                JSONObject item = mp4Array.optJSONObject(i);
+                if (item == null) continue;
+                JSONObject fileObj = item.optJSONObject("file");
+                String streamUrl = fileObj != null ? fileObj.optString("url", "") : "";
+                if (streamUrl.isEmpty()) continue;
+
+                int trackNum = item.optInt("track", 0);
+                int docId = item.optInt("docid", 0);
+                String dedupKey = trackNum + ":" + docId + ":" + item.optString("title", "");
+                int bitRate = item.optInt("bitRate", 0);
+                int frameHeight = item.optInt("frameHeight", 9999);
+                int score = (bitRate > 0 ? bitRate : frameHeight) + (item.optBoolean("subtitled", false) ? 100000 : 0);
+                Integer prev = scoreByKey.get(dedupKey);
+                if (prev == null || score < prev) {
+                    scoreByKey.put(dedupKey, score);
+                    bestByKey.put(dedupKey, item);
+                }
+            }
+
+            List<JwAutoTrack> tracks = new ArrayList<>(bestByKey.size());
+            int idx = 0;
+            for (JSONObject item : bestByKey.values()) {
+                idx++;
+                JSONObject fileObj = item.optJSONObject("file");
+                String streamUrl = fileObj != null ? fileObj.optString("url", "") : "";
+                if (streamUrl.isEmpty()) continue;
+
+                String title = item.optString("title", "");
+                int trackNum = item.optInt("track", idx);
+                int docId = item.optInt("docid", 0);
+                int bookNum = item.optInt("booknum", 0);
+                long durationMs = Math.round(item.optDouble("duration", 0.0) * 1000.0);
+                String thumbUrl = "";
+                JSONObject trackImage = item.optJSONObject("trackImage");
+                if (trackImage != null) {
+                    thumbUrl = trackImage.optString("url", "");
+                }
+
+                String mediaId = "online_pub_vid:" + sym + ":" + issueTagNumber + ":" + lang + ":" + trackNum + ":" + docId;
+                JwAutoTrack track = new JwAutoTrack(
+                        mediaId,
+                        title.isEmpty() ? (pubName + " — Video " + trackNum) : title,
+                        pubName + " • Video Audio",
+                        pubName,
+                        streamUrl,
+                        thumbUrl.isEmpty() ? null : thumbUrl,
+                        durationMs,
+                        0L,
+                        0L,
+                        sym,
+                        trackNum,
+                        bookNum,
+                        docId,
+                        true
+                );
+                tracks.add(track);
+                TRACK_BY_MEDIA_ID.put(mediaId, track);
+            }
+
+            List<JwAutoTrack> unmodifiable = Collections.unmodifiableList(tracks);
+            PUB_MEDIA_CACHE.put(cacheKey, new CacheEntry<>(unmodifiable));
+            for (JwAutoTrack t : unmodifiable) {
+                QUEUE_BY_MEDIA_ID.put(t.mediaId, unmodifiable);
+            }
+            return unmodifiable;
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to fetch pub video media for " + sym, t);
+            return cached != null ? cached.value : Collections.emptyList();
+        }
+    }
+
+    /**
+     * Resolves a single non-downloaded playlist item via GETPUBMEDIALINKS (MP3 first, then MP4 audio)
+     * so user playlists with audio or video items work seamlessly in Android Auto.
      */
     public static JwAutoTrack resolveStreamingPlaylistItem(
             Context context,
@@ -343,10 +473,21 @@ public final class JwAutoOnlineCatalog {
             return null;
         }
         List<JwAutoTrack> pubTracks = fetchPublicationAudio(context, keySymbol, issueTag, mepsLang, keySymbol);
-        if (pubTracks.isEmpty()) {
+        JwAutoTrack match = matchPubTrack(pubTracks, docId, trackNum, bookNumber);
+        if (match != null) {
+            return match;
+        }
+        if (JwAutoRepository.isIncludeVideoAudioInPlaylists()) {
+            List<JwAutoTrack> vidTracks = fetchPublicationVideoAudio(context, keySymbol, issueTag, mepsLang, keySymbol);
+            return matchPubTrack(vidTracks, docId, trackNum, bookNumber);
+        }
+        return null;
+    }
+
+    private static JwAutoTrack matchPubTrack(List<JwAutoTrack> pubTracks, int docId, int trackNum, int bookNumber) {
+        if (pubTracks == null || pubTracks.isEmpty()) {
             return null;
         }
-        // Match by docId first, then trackNumber, then bookNumber.
         if (docId > 0) {
             for (JwAutoTrack t : pubTracks) {
                 if (t.documentId == docId) return t;
@@ -600,9 +741,24 @@ public final class JwAutoOnlineCatalog {
                 }
             }
         }
-        // Ensure Audio root is loaded at least once so voice search has online content even cold.
+        // Ensure Audio & VideoOnDemand roots are loaded at least once so voice search has online content even cold.
         if (TRACK_BY_MEDIA_ID.isEmpty()) {
             fetchCategory(context, ROOT_AUDIO_KEY);
+            fetchCategory(context, ROOT_VIDEO_KEY);
+        } else if (!q.isEmpty()) {
+            OnlineCategory videoRoot = fetchCategory(context, ROOT_VIDEO_KEY);
+            if (videoRoot != null) {
+                for (OnlineCategory sub : videoRoot.subcategories) {
+                    String sName = sub.name.toLowerCase(Locale.US);
+                    String sKey = sub.key.toLowerCase(Locale.US);
+                    if (sName.contains(q) || q.contains(sName) || sKey.contains(q)) {
+                        OnlineCategory full = (!sub.tracks.isEmpty()) ? sub : fetchCategory(context, sub.key);
+                        if (full != null && !full.tracks.isEmpty()) {
+                            return full.tracks;
+                        }
+                    }
+                }
+            }
         }
         List<JwAutoTrack> matches = new ArrayList<>();
         Map<String, JwAutoTrack> seen = new LinkedHashMap<>();
@@ -687,7 +843,7 @@ public final class JwAutoOnlineCatalog {
             naturalKey = String.valueOf(streamUrl.hashCode());
         }
 
-        String title = item.optString("title", "Audio Track");
+        String title = item.optString("title", isVideo ? "Video (Audio)" : "Audio Track");
         long durationMs = Math.round(item.optDouble("duration", 0.0) * 1000.0);
         String thumbUrl = extractBestImageUrl(item.optJSONObject("images"));
 
@@ -701,11 +857,12 @@ public final class JwAutoOnlineCatalog {
             trackNum = keyParts.optInt("track", 0);
         }
 
+        String subtitle = isVideo ? (categoryName + " • Video Audio") : categoryName;
         String mediaId = "online:" + lang + ":" + naturalKey;
         return new JwAutoTrack(
                 mediaId,
                 title,
-                categoryName,
+                subtitle,
                 categoryName,
                 streamUrl,
                 thumbUrl,
@@ -725,7 +882,7 @@ public final class JwAutoOnlineCatalog {
             return null;
         }
         String fallbackUrl = null;
-        int bestVideoBitrate = Integer.MAX_VALUE;
+        int bestVideoScore = Integer.MAX_VALUE;
         String bestVideoUrl = null;
 
         for (int i = 0; i < files.length(); i++) {
@@ -735,16 +892,16 @@ public final class JwAutoOnlineCatalog {
             if (url.isEmpty()) continue;
             String lower = url.toLowerCase(Locale.US);
 
-            if (!isVideo && (lower.endsWith(".mp3") || lower.endsWith(".m4a") || lower.endsWith(".aac"))) {
+            if (lower.endsWith(".mp3") || lower.endsWith(".m4a") || lower.endsWith(".aac")) {
                 return url;
             }
             if (isVideo && lower.endsWith(".mp4")) {
-                // For audio-only car playback of video items, prefer lowest bitrate to save data & buffer faster.
+                // For audio-only car playback of video items, prefer lowest bitrate non-subtitled stream to save data & buffer faster.
                 int bitRate = f.optInt("bitRate", 0);
                 int frameHeight = f.optInt("frameHeight", 9999);
-                int score = bitRate > 0 ? bitRate : frameHeight;
-                if (score < bestVideoBitrate) {
-                    bestVideoBitrate = score;
+                int score = (bitRate > 0 ? bitRate : frameHeight) + (f.optBoolean("subtitled", false) ? 100000 : 0);
+                if (score < bestVideoScore) {
+                    bestVideoScore = score;
                     bestVideoUrl = url;
                 }
             }
