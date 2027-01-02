@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "patches": [
     {
       "name": "Android Auto support",
@@ -61,6 +61,88 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Background audio for videos",
+      "description": "Keeps video audio playing when you lock the screen or switch apps in JW Library, with a toggle in Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.jw.jwlibrary.mobile",
+          "name": "JW Library",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#5B3C88",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "15.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bible reading tracker",
+      "description": "Adds a 1-year Bible reading plan tracker (all 66 books / 1,189 chapters) with daily streak tracking in JW Library Settings. Syncs automatically via Google Drive Cloud Sync.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.jw.jwlibrary.mobile",
+          "name": "JW Library",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#5B3C88",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "15.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Cloud sync (Google Drive)",
@@ -164,8 +246,49 @@
       ]
     },
     {
+      "name": "Export notes (Markdown / PDF)",
+      "description": "Adds an Export Notes option in JW Library Settings to export all personal notes and tags to Markdown (.md, grouped by tag or chronological) or printable PDF.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.jw.jwlibrary.mobile",
+          "name": "JW Library",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#5B3C88",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "15.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Extra highlight colors",
-      "description": "Adds 6 additional highlight colors (Red, Teal, Cyan, Lime, Indigo, Brown) to JW Library's text highlight picker for 12 total colors in both light and dark modes, while keeping .jwlibrary backups 100% compatible with unpatched devices.",
+      "description": "Adds 6 additional customizable highlight colors (Red, Teal, Cyan, Lime, Indigo, Brown) and colored underline styles to JW Library's highlight picker in both light and dark modes, while keeping .jwlibrary backups 100% compatible with unpatched devices.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -207,6 +330,47 @@
     {
       "name": "Meeting part start times",
       "description": "Adds a Meetings section in JW Library Settings to configure your congregation's meeting start times, and displays the scheduled start time next to every part when viewing the Christian Life and Ministry meeting workbook.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.jw.jwlibrary.mobile",
+          "name": "JW Library",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#5B3C88",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "15.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reading & display customization",
+      "description": "Adds OLED pure-black dark mode (#000000) and customizable reading typography (font family including dyslexia-friendly mode, line spacing, and page margins) in JW Library Settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [

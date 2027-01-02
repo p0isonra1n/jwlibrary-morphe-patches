@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.7.0...v1.8.0) (2027-01-02)
+
+### ✨ New Features
+
+* add live meeting timer, OLED & typography controls, underlines & custom palette, Bible reading tracker, Markdown/PDF notes export, and background video audio ([ef90310](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/ef903101afda1773fe1fd1c84c697dfe750b1710))
+
 ## [1.7.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.6.1...v1.7.0) (2027-01-01)
 
 ### ✨ New Features
