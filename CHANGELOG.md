@@ -1,3 +1,9 @@
+## [1.10.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.10.0...v1.10.1) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* render right study pane as overlay without reflowing underlying page ([7bee5dc](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/7bee5dccdc72b52e83649d507ab49aea152810f5))
+
 ## [1.10.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.9.0...v1.10.0) (2027-01-02)
 
 ### ✨ New Features
