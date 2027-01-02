@@ -1,3 +1,9 @@
+## [1.8.3](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.2...v1.8.3) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* collapse extra highlighter row when native color picker is collapsed ([a69bb7b](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/a69bb7bdfca18d1c13947f57c9de982ae9148d4a))
+
 ## [1.8.2](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.1...v1.8.2) (2027-01-02)
 
 ### 🐛 Bug Fixes
