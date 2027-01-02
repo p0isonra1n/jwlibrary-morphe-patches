@@ -239,24 +239,16 @@ public final class CloudSyncManager {
     }
 
     public static File findUserDataDb(Context context) {
-        // 1. JW Library 26.12.1+ (Tauri): <dataDir>/user-data/<profile>/user_data.db or <dataDir>/user-data/user_data.db
+        // 1. Recursive search in dataDir and filesDir for JW Library 26.12.1+ (user-data.db / user_data.db)
+        //    and legacy 15.x (Userdata/userData.db).
         try {
-            File tauriDb = findTauriUserDataDb(context.getDataDir());
-            if (tauriDb != null) return tauriDb;
+            File found = searchUserDataDb(context.getDataDir(), 0);
+            if (found != null) return found;
         } catch (Throwable ignored) {
         }
         try {
-            File tauriDb = findTauriUserDataDb(context.getFilesDir());
-            if (tauriDb != null) return tauriDb;
-        } catch (Throwable ignored) {
-        }
-        // 2. JW Library 15.x (legacy): <dataDir>/Userdata/userData.db
-        try {
-            File dataDir = context.getDataDir();
-            if (dataDir != null) {
-                File f = new File(dataDir, "Userdata/userData.db");
-                if (f.isFile()) return f;
-            }
+            File found = searchUserDataDb(context.getFilesDir(), 0);
+            if (found != null) return found;
         } catch (Throwable ignored) {
         }
         try {
@@ -270,19 +262,35 @@ public final class CloudSyncManager {
         return null;
     }
 
-    private static File findTauriUserDataDb(File baseDir) {
-        if (baseDir == null || !baseDir.isDirectory()) return null;
-        File userDataDir = new File(baseDir, "user-data");
-        if (!userDataDir.isDirectory()) return null;
-        File direct = new File(userDataDir, "user_data.db");
-        if (direct.isFile()) return direct;
-        File[] children = userDataDir.listFiles();
-        if (children != null) {
-            for (File child : children) {
-                if (child.isDirectory()) {
-                    File nested = new File(child, "user_data.db");
-                    if (nested.isFile()) return nested;
+    private static File searchUserDataDb(File dir, int depth) {
+        if (dir == null || !dir.isDirectory() || depth > 5) return null;
+        File[] children = dir.listFiles();
+        if (children == null) return null;
+
+        // First check files directly in this directory.
+        for (File f : children) {
+            if (f.isFile()) {
+                String name = f.getName();
+                if ("user-data.db".equalsIgnoreCase(name)
+                        || "user_data.db".equalsIgnoreCase(name)
+                        || "userdata.db".equalsIgnoreCase(name)) {
+                    return f;
                 }
+            }
+        }
+
+        // Then recurse into subdirectories, skipping heavy cache/webview/search folders.
+        for (File f : children) {
+            if (f.isDirectory()) {
+                String name = f.getName().toLowerCase(java.util.Locale.US);
+                if (name.equals("cache") || name.equals("code_cache") || name.equals("app_webview")
+                        || name.equals("lib") || name.equals("images") || name.equals("search-index")
+                        || name.equals("farsta-assets") || name.equals("download-store")
+                        || name.equals("shared_prefs")) {
+                    continue;
+                }
+                File nested = searchUserDataDb(f, depth + 1);
+                if (nested != null) return nested;
             }
         }
         return null;
