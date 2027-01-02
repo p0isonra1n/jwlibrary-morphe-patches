@@ -43,26 +43,19 @@ val backgroundVideoPatch = patch(
             )
 
             // Resolve MainActivity's RustWebView field dynamically (R8-safe) and keep WebView resumed on pause.
+            // Insert at index 0 where p0 is guaranteed to still hold MainActivity (R8 reuses p0 later in onPause).
             val mainActClass = classDefBy(TAURI_MAIN_ACTIVITY_CLASS)
             val webViewField = mainActClass.fields.firstOrNull { it.type == TAURI_WEBVIEW_CLASS }
                 ?: throw PatchException("Could not find RustWebView field on $TAURI_MAIN_ACTIVITY_CLASS")
             val fieldSmali = "${webViewField.definingClass}->${webViewField.name}:${webViewField.type}"
 
-            val onPauseMethod = TauriMainActivityOnPauseFingerprint.method
-            val returnIndices = onPauseMethod.implementation!!.instructions
-                .withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_VOID }
-                .map { it.index }
-                .reversed()
-            for (idx in returnIndices) {
-                onPauseMethod.addInstructions(
-                    idx,
-                    """
-                        iget-object t0, p0, $fieldSmali
-                        invoke-static { p0, t0 }, $BG_VIDEO_PREFS_CLASS->onActivityPause(Landroid/content/Context;Landroid/webkit/WebView;)V
-                    """.trimIndent(),
-                )
-            }
+            TauriMainActivityOnPauseFingerprint.method.addInstructions(
+                0,
+                """
+                    iget-object t0, p0, $fieldSmali
+                    invoke-static { p0, t0 }, $BG_VIDEO_PREFS_CLASS->onActivityPause(Landroid/content/Context;Landroid/webkit/WebView;)V
+                """.trimIndent(),
+            )
         }
     }
 }

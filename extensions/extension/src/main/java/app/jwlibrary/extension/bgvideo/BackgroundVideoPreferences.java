@@ -38,10 +38,12 @@ public final class BackgroundVideoPreferences {
             return;
         }
         if (isEnabled(context)) {
-            try {
-                webView.onResume();
-            } catch (Throwable ignored) {
-            }
+            webView.post(() -> {
+                try {
+                    webView.onResume();
+                } catch (Throwable ignored) {
+                }
+            });
         }
     }
 }
