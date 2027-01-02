@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T08:35:41",
-  "description": "## [1.10.1](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.10.0...v1.10.1) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* render right study pane as overlay without reflowing underlying page ([7bee5dc](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/7bee5dccdc72b52e83649d507ab49aea152810f5))",
-  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.10.1/patches-1.10.1.mpp",
+  "created_at": "2027-01-02T08:48:17",
+  "description": "## [1.11.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.10.1...v1.11.0) (2027-01-02)\n\n### ✨ New Features\n\n* add video audio-only browsing and playback in Android Auto ([ff88e79](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/ff88e79fb9115d4aba3839e191d4ecc3a0e925d2))",
+  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.11.0/patches-1.11.0.mpp",
   "signature_download_url": "",
-  "version": "1.10.1"
+  "version": "1.11.0"
 }
