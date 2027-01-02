@@ -15,6 +15,7 @@ public final class ReadingPreferences {
     private static final String KEY_LINE_SPACING = "line_spacing";
     private static final String KEY_PAGE_MARGINS = "page_margins";
     private static final String KEY_RIGHT_STUDY_PANE = "right_study_pane";
+    private static final String KEY_PURPLE_BIBLE_BOOKS = "purple_bible_books";
 
     public static final String FONT_DEFAULT = "default";
     public static final String FONT_SERIF = "serif";
@@ -75,5 +76,13 @@ public final class ReadingPreferences {
 
     public static void setRightStudyPane(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_RIGHT_STUDY_PANE, enabled).apply();
+    }
+
+    public static boolean isPurpleBibleBooks(Context context) {
+        return prefs(context).getBoolean(KEY_PURPLE_BIBLE_BOOKS, false);
+    }
+
+    public static void setPurpleBibleBooks(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_PURPLE_BIBLE_BOOKS, enabled).apply();
     }
 }

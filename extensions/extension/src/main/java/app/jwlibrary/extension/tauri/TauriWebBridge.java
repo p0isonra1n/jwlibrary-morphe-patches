@@ -223,6 +223,7 @@ public final class TauriWebBridge {
             obj.put("lineSpacing", ReadingPreferences.getLineSpacing(ctx));
             obj.put("pageMargins", ReadingPreferences.getPageMargins(ctx));
             obj.put("rightStudyPane", ReadingPreferences.isRightStudyPane(ctx));
+            obj.put("purpleBibleBooks", ReadingPreferences.isPurpleBibleBooks(ctx));
 
             // Bible reading tracker summary
             obj.put("bibleTrackerSummary", BibleReadingStore.getSummaryText(ctx));
@@ -306,6 +307,12 @@ public final class TauriWebBridge {
         @JavascriptInterface
         public void setRightStudyPane(boolean enabled) {
             ReadingPreferences.setRightStudyPane(appContext, enabled);
+            refreshWebView(appContext);
+        }
+
+        @JavascriptInterface
+        public void setPurpleBibleBooks(boolean enabled) {
+            ReadingPreferences.setPurpleBibleBooks(appContext, enabled);
             refreshWebView(appContext);
         }
 
@@ -521,6 +528,18 @@ public final class TauriWebBridge {
                 + "        css.push('html.morphe-right-pane-open .tabsLayout-pane-routedStage { width: calc(100% - var(--morphe-right-pane-width, 52vw)) !important; max-width: calc(100% - var(--morphe-right-pane-width, 52vw)) !important; }');\n"
                 + "        css.push('.morphe-right-pane-resizer { position: absolute; top: 0; bottom: 0; left: 0; width: 10px; cursor: ew-resize; touch-action: none; z-index: 20; }');\n"
                 + "        css.push('.morphe-right-pane-resizer::after { content: \"\"; position: absolute; top: 50%; left: 3px; width: 3px; height: 36px; transform: translateY(-50%); border-radius: 2px; background: rgba(128,128,128,0.45); }');\n"
+                + "      }\n"
+                + "      if (cfg.purpleBibleBooks) {\n"
+                + "        css.push('.bibleBookGrid .bookGridItem, .bibleBookGrid .cc-navTile { background-color: #4A2E75 !important; border-color: rgba(255,255,255,0.12) !important; color: #FFFFFF !important; }');\n"
+                + "        css.push('.bibleBookGrid .bookGridItem.cc-navTile--dark { background-color: #4A2E75 !important; }');\n"
+                + "        css.push('.bibleBookGrid .bookGridItem.cc-navTile--medium { background-color: #5C3D8C !important; }');\n"
+                + "        css.push('.bibleBookGrid .bookGridItem.cc-navTile--light { background-color: #7050A4 !important; }');\n"
+                + "        css.push('.bibleBookGrid .bookGridItem:hover, .bibleBookGrid .bookGridItem:active { filter: brightness(1.12); }');\n"
+                + "        css.push('.bibleBookGrid .bookGridItem.cc-navTile--disabled { opacity: 0.45 !important; }');\n"
+                + "        css.push('.bibleBookGrid .bookGridItem .cc-navTile-label, .bibleBookGrid .bookGridItem .cc-navTile-labelText, .bibleBookGrid .bookGridItem .cc-navTile-additionalInfo-icon { color: #FFFFFF !important; }');\n"
+                + "        css.push('.bibleChapterGrid .chapterGridItem-tile { background-color: #5C3D8C !important; border-color: rgba(255,255,255,0.12) !important; color: #FFFFFF !important; }');\n"
+                + "        css.push('.bibleChapterGrid .chapterGridItem-tile:hover, .bibleChapterGrid .chapterGridItem-tile:active { background-color: #4A2E75 !important; }');\n"
+                + "        css.push('.bibleChapterGrid .chapterGridItem-tile .cc-navTile-label, .bibleChapterGrid .chapterGridItem-tile .cc-navTile-labelText { color: #FFFFFF !important; }');\n"
                 + "      }\n"
                 + "    }\n"
                 + "    var el = document.getElementById(DYNAMIC_STYLE_ID);\n"
@@ -817,6 +836,9 @@ public final class TauriWebBridge {
                 + "        rsec.appendChild(makeRow('Dock study pane on the right', 'Open the Reference / Study pane on the right side like JW Library 15.x', function() {\n"
                 + "          if (window.MorpheTauriBridge) window.MorpheTauriBridge.setRightStudyPane(!cfg.rightStudyPane);\n"
                 + "        }, !!cfg.rightStudyPane));\n"
+                + "        rsec.appendChild(makeRow('Classic purple Bible books', 'Use classic JW Library purple colors for Bible book and chapter tiles', function() {\n"
+                + "          if (window.MorpheTauriBridge) window.MorpheTauriBridge.setPurpleBibleBooks(!cfg.purpleBibleBooks);\n"
+                + "        }, !!cfg.purpleBibleBooks));\n"
                 + "        rsec.appendChild(makeRow('OLED pure-black dark mode', 'Use true #000000 background when dark theme is active', function() {\n"
                 + "          if (window.MorpheTauriBridge) window.MorpheTauriBridge.setOledBlack(!cfg.oledBlack);\n"
                 + "        }, !!cfg.oledBlack));\n"
