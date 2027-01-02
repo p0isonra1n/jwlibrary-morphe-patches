@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T12:08:55",
-  "description": "## [1.7.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.6.1...v1.7.0) (2027-01-01)\n\n### ✨ New Features\n\n* add full support for JW Library 26.12.1 (Tauri architecture) across all patches ([521dd33](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/521dd3387a7cd5555e8493a8aa1d9041e06ad424))",
-  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.7.0/patches-1.7.0.mpp",
+  "created_at": "2027-01-02T04:08:44",
+  "description": "## [1.8.0](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.7.0...v1.8.0) (2027-01-02)\n\n### ✨ New Features\n\n* add live meeting timer, OLED & typography controls, underlines & custom palette, Bible reading tracker, Markdown/PDF notes export, and background video audio ([ef90310](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/ef903101afda1773fe1fd1c84c697dfe750b1710))",
+  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.8.0/patches-1.8.0.mpp",
   "signature_download_url": "",
-  "version": "1.7.0"
+  "version": "1.8.0"
 }
