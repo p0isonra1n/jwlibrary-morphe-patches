@@ -12,6 +12,15 @@ internal const val TAURI_MAIN_ACTIVITY_CLASS = "Lorg/jw/jwlibrary/mobile/MainAct
 internal const val TAURI_BRIDGE_CLASS = "Lapp/jwlibrary/extension/tauri/TauriWebBridge;"
 internal const val BG_VIDEO_PREFS_CLASS = "Lapp/jwlibrary/extension/bgvideo/BackgroundVideoPreferences;"
 
+internal val TauriWebViewLoadUrlFingerprint = fingerprint {
+    accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
+    returns("V")
+    parameters("Ljava/lang/String;")
+    custom { method, classDef ->
+        classDef.type == TAURI_WEBVIEW_CLASS && method.name == "loadUrl"
+    }
+}
+
 internal val TauriWebViewOnPageFinishedFingerprint = fingerprint {
     accessFlags(AccessFlags.PUBLIC, AccessFlags.FINAL)
     returns("V")

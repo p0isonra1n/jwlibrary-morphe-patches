@@ -86,6 +86,19 @@ public final class TauriWebBridge {
     }
 
     /**
+     * Called from RustWebView.loadUrl(String) BEFORE the page loads so that
+     * window.MorpheTauriBridge is exposed on the initial document load.
+     */
+    @SuppressWarnings("unused")
+    public static void attach(WebView webView) {
+        if (webView == null) {
+            return;
+        }
+        activeWebViewRef = new WeakReference<>(webView);
+        attachIfNeeded(webView);
+    }
+
+    /**
      * Called from RustWebViewClient.onPageFinished(WebView, String).
      * Safe to invoke multiple times when more than one Morphe patch is applied.
      */
@@ -222,10 +235,10 @@ public final class TauriWebBridge {
         }
     }
 
-    private static final class JsApi {
+    public static final class JsApi {
         private final Context appContext;
 
-        JsApi(Context appContext) {
+        public JsApi(Context appContext) {
             this.appContext = appContext;
         }
 

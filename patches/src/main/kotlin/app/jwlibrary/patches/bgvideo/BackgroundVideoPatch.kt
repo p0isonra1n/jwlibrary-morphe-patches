@@ -7,6 +7,7 @@ import app.jwlibrary.patches.shared.TAURI_MAIN_ACTIVITY_CLASS
 import app.jwlibrary.patches.shared.TAURI_WEBVIEW_CLASS
 import app.jwlibrary.patches.shared.TauriBgVideoFlagFingerprint
 import app.jwlibrary.patches.shared.TauriMainActivityOnPauseFingerprint
+import app.jwlibrary.patches.shared.TauriWebViewLoadUrlFingerprint
 import app.jwlibrary.patches.shared.TauriWebViewOnPageFinishedFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -33,6 +34,12 @@ val backgroundVideoPatch = patch(
                 """
                     const/4 v0, 0x1
                     return v0
+                """.trimIndent(),
+            )
+            TauriWebViewLoadUrlFingerprint.method.addInstructions(
+                0,
+                """
+                    invoke-static { p0 }, $TAURI_BRIDGE_CLASS->attach(Landroid/webkit/WebView;)V
                 """.trimIndent(),
             )
             TauriWebViewOnPageFinishedFingerprint.method.addInstructions(
