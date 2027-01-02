@@ -1,3 +1,9 @@
+## [1.8.4](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.3...v1.8.4) (2027-01-02)
+
+### 🐛 Bug Fixes
+
+* locate hyphenated user-data.db recursively in JW Library 26.12.1 for Export Notes, Cloud Sync, and Android Auto ([369d657](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/369d6576b1f60f34dd2b9f57ac34097dfa7eeac9))
+
 ## [1.8.3](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.2...v1.8.3) (2027-01-02)
 
 ### 🐛 Bug Fixes
