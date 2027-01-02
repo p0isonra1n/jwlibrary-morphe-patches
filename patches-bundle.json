@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-02T04:31:50",
-  "description": "## [1.8.3](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.2...v1.8.3) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* collapse extra highlighter row when native color picker is collapsed ([a69bb7b](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/a69bb7bdfca18d1c13947f57c9de982ae9148d4a))",
-  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.8.3/patches-1.8.3.mpp",
+  "created_at": "2027-01-02T04:40:01",
+  "description": "## [1.8.4](https://github.com/p0isonra1n/jwlibrary-morphe-patches/compare/v1.8.3...v1.8.4) (2027-01-02)\n\n### 🐛 Bug Fixes\n\n* locate hyphenated user-data.db recursively in JW Library 26.12.1 for Export Notes, Cloud Sync, and Android Auto ([369d657](https://github.com/p0isonra1n/jwlibrary-morphe-patches/commit/369d6576b1f60f34dd2b9f57ac34097dfa7eeac9))",
+  "download_url": "https://github.com/p0isonra1n/jwlibrary-morphe-patches/releases/download/v1.8.4/patches-1.8.4.mpp",
   "signature_download_url": "",
-  "version": "1.8.3"
+  "version": "1.8.4"
 }
